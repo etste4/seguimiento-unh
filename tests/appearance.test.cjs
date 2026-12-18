@@ -33,11 +33,19 @@ async function open(options = {}) {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
+  await page.route('https://fonts.googleapis.com/**', route => route.abort());
+  await page.route('https://docs.google.com/**', route => route.fulfill({ contentType: 'text/csv; charset=utf-8', body: [
+    'N°,SIGLAS DEPENDENCIAS,DEPENDENCIA,SIGLAS SECCION,SECCION,Estado',
+    '1,OTI,OFICINA DE TECNOLOGÍA,OTI,OFICINA DE TECNOLOGÍA,SI',
+    '2,OTI,OFICINA DE TECNOLOGÍA,ST,Soporte técnico,NO',
+    '3,DEUN,DEFENSORÍA,DEUN,DEFENSORÍA,EN PROCESO',
+    '4,FCA,FACULTAD DE CIENCIAS,FCA,FACULTAD DE CIENCIAS,SI'
+  ].join('\n') }));
   return { context, page, errors };
 }
 const go = async page => {
   await page.goto(base + '/seguimiento-archivistico.html');
-  await page.locator('#tbody tr').first().waitFor({ state: 'attached' });
+  await page.waitForFunction(() => document.querySelector('#refreshBtn').disabled === false && document.querySelectorAll('#tbody tr').length > 0);
 };
 const theme = page => page.locator('html').getAttribute('data-theme');
 

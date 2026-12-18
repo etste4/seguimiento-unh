@@ -1,6 +1,6 @@
 # Seguimiento UNH
 
-La página principal es `seguimiento-archivistico.html`, el rediseño proporcionado, con el canvas de constelaciones y tema claro/oscuro. Conserva su configuración original: `SHEET_CSV_URL` está vacío y muestra datos de ejemplo. El panel anterior conectado al CSV permanece disponible en `Seguimiento_UNH.html`; la documentación de procesamiento y recuperación de abajo corresponde a ese panel.
+La página principal es `seguimiento-archivistico.html`, con el rediseño, canvas de constelaciones y tema claro/oscuro. Consulta exclusivamente el CSV institucional definido en `config.js`; no contiene generador de ejemplos ni datos de respaldo incrustados. El panel anterior permanece intacto en `Seguimiento_UNH.html`, conectado a la misma fuente.
 
 Dashboard estático conectado exclusivamente al CSV público de Google Sheets configurado en `config.js`. Conserva el diseño, los indicadores, el anillo, el ranking, los filtros, la búsqueda, el ordenamiento y los temas claro y oscuro del panel original. No tiene backend, formularios de edición, credenciales ni una copia de los registros como respaldo.
 
@@ -9,6 +9,8 @@ Dashboard estático conectado exclusivamente al CSV público de Google Sheets co
 | Archivo | Función |
 | --- | --- |
 | `seguimiento-archivistico.html` | Página principal proporcionada, con canvas y estilos integrados. |
+| `archivistico.js` | Adaptación A:F y vistas del rediseño: indicadores, buscadores, mapa, mosaico, pendientes y fichas. |
+| `csv-sync.js` | Consulta, comparación de contenido, sondeo, reintentos y recuperación del rediseño. |
 | `Seguimiento_UNH.html` | Panel anterior conectado al CSV, con mensajes de consulta/validación. |
 | `index.html` | Entrada de GitHub Pages; redirige a `seguimiento-archivistico.html`. |
 | `styles.css` | Estilos originales extraídos y estilos del estado de consulta. |
@@ -18,6 +20,7 @@ Dashboard estático conectado exclusivamente al CSV público de Google Sheets co
 | `tests/data.test.cjs` | Pruebas del procesamiento sin dependencias adicionales. |
 | `tests/browser.test.cjs` | Pruebas de integración en navegador y consulta real opcional. |
 | `tests/appearance.test.cjs` | Tema, persistencia, contraste, canvas y presentación móvil del rediseño. |
+| `tests/archivistico.test.cjs` | Integración del rediseño, ciclos automáticos, fallos, conservación de filtros y CSV institucional opcional. |
 | `.nojekyll` | Publicación de archivos estáticos sin procesamiento de Jekyll. |
 | `.gitignore` | Excluye dependencias locales y resultados de pruebas. |
 
@@ -60,7 +63,7 @@ Los datos anteriores permanecen solo en memoria durante esa sesión. No se guard
 
 ### Mensajes y validación
 
-La barra compacta muestra el indicador, «Datos cargados», «Sin cambios detectados», «Consultando datos» o «Error de actualización», la hora de la última consulta y los controles. **Ver detalles**, cerrado inicialmente, conserva los mensajes técnicos siguientes, ambas fechas completas, el número de registros, la frecuencia y las notas. Los avisos de validación se señalan junto al control y se consultan dentro del panel. Ante fallos, **Mostrando datos anteriores** permanece visible en la barra, incluso durante los reintentos; si nunca hubo una carga válida, se indica que todavía no hay datos cargados.
+En el rediseño, el header conserva el indicador de consulta y la actualización manual. **Ver detalles de los datos**, cerrado inicialmente al pie, contiene el resultado de la consulta, cantidad de registros, ambas fechas y avisos de validación. Los errores se muestran en un aviso visible sobre la cabecera principal, también en móvil y durante los reintentos. La barra compacta del panel anterior conserva sus mensajes y detalles originales.
 
 - **Primera carga:** «Datos cargados correctamente».
 - **CSV idéntico:** «Sin cambios detectados en los datos publicados».
@@ -70,7 +73,7 @@ La barra compacta muestra el indicador, «Datos cargados», «Sin cambios detect
 - **Error de CSV:** estructura o cabeceras incorrectas, comillas inválidas, filas con un número de campos distinto de seis o codificación UTF-8 inválida. Se rechaza la respuesta completa y se conserva el último conjunto válido.
 - **Respuesta sin datos ni cabeceras:** se informa por separado y se conserva el último conjunto válido, si existe.
 - **Hoja válida sin registros:** cabeceras correctas con filas vacías o sin filas. Se acepta como resultado actual, se actualiza la fecha y se muestran cero registros; se retiran los datos anteriores.
-- **Estados desconocidos:** no invalidan toda la consulta. Se conservan como **Sin estado válido**, con un aviso que identifica la línea y el N°. Se incluyen en el total, el anillo y el ranking, y disponen de una tarjeta para filtrarlos. Nunca se convierten en `EN PROCESO`. Se recortan espacios exteriores y se aceptan variantes de mayúsculas/minúsculas de los tres estados permitidos.
+- **Estados desconocidos:** no invalidan toda la consulta. Se conservan como **Sin estado válido**, con un aviso que identifica la línea y el N°. Se incluyen en totales, porcentajes, anillo y pendientes, con una representación separada de los tres estados válidos. Nunca se convierten en `EN PROCESO`. Se recortan espacios exteriores y se aceptan variantes de mayúsculas/minúsculas de los tres estados permitidos.
 - **N° repetidos:** se reportan, sin eliminar filas. También se avisa de correlativos vacíos o no enteros. Los ceros iniciales no evitan la detección de duplicados.
 - Se ignoran las filas completamente vacías. El lector acepta BOM, comas entre comillas, comillas escapadas, campos multilínea y saltos CRLF/LF/CR. Los textos de la hoja se escapan antes de insertarlos en HTML.
 
@@ -78,11 +81,11 @@ La barra compacta muestra el indicador, «Datos cargados», «Sin cambios detect
 
 La clave de agrupación combina **sigla y nombre de dependencia**. Si falta una sigla, solo se infiere cuando ese nombre tiene una única sigla candidata en la respuesta actual. Si hay varias candidatas, el registro se conserva en un grupo sin sigla y se genera un aviso. Un nombre vacío produce un grupo independiente por fila. Dos dependencias con la misma sigla y el mismo nombre no pueden distinguirse con estas seis columnas; para ese caso sería necesario un identificador adicional en la fuente.
 
-La categorización temporal mantiene las reglas originales: las siglas de gobierno (`ASUN`, `COUN`, `THU`, `DEUN`, `COEL`) permanecen sin categoría y aparecen en **Todas**; la lista original de administración conserva su categoría; los nombres que comienzan por `FACULTAD` se clasifican como **Facultades**, y el resto como **Académico e investigación**. Las listas se encuentran en `data.js`.
+La categorización temporal mantiene las reglas originales: las siglas de gobierno (`ASUN`, `COUN`, `THU`, `DEUN`, `COEL`) permanecen sin categoría; el rediseño las presenta como **Sin categoría**, sin asignarlas a otra categoría. La lista original de administración conserva su categoría; los nombres que comienzan por `FACULTAD` se clasifican como **Facultades**, y el resto como **Académico e investigación**. Las listas se encuentran en `data.js`.
 
-Los KPIs y el avance de cabecera son globales. El anillo responde a categoría/dependencia; el ranking responde a categoría; la tabla combina estado, categoría, dependencia, búsqueda y ordenamiento, como en el panel original. El porcentaje SI usa todas las filas del ámbito correspondiente, incluidos los estados desconocidos, y se redondea al entero más próximo.
+Los KPIs y el avance de cabecera son globales. En el rediseño, el mapa filtra por categoría, el mosaico resalta intervalos de avance, los pendientes combinan estado, categoría y búsqueda; la tabla combina estado, dependencia, búsqueda y ordenamiento. Las fichas utilizan la identidad de dependencia del lector compartido. El porcentaje SI usa todas las filas del ámbito correspondiente, incluidos los estados desconocidos, y se redondea al entero más próximo. El panel anterior conserva sus filtros de anillo y ranking.
 
-Al actualizar, se conservan los filtros cuyos valores siguen existiendo. Si desaparecen, se restablecen y se informa en pantalla. La búsqueda y el ordenamiento permanecen seleccionados. Todas las divisiones protegen el caso de cero registros.
+Al actualizar, se conservan los filtros cuyos valores siguen existiendo; si desaparecen, se restablecen. La búsqueda y el ordenamiento permanecen seleccionados. Todas las divisiones protegen el caso de cero registros.
 
 ## Pruebas automatizadas
 
@@ -99,6 +102,7 @@ Para las pruebas de navegador, utiliza Node.js 22 o posterior e instala Playwrig
 ```powershell
 npm.cmd install --no-save --package-lock=false playwright
 node --test tests/browser.test.cjs
+node --test tests/appearance.test.cjs tests/archivistico.test.cjs
 ```
 
 Las pruebas detectan Chrome o Edge en sus rutas habituales de Windows. Si no hay un navegador instalado, ejecuta `npx.cmd playwright install chromium`. En macOS/Linux utiliza `npm` y `npx`, sin `.cmd`. También puedes indicar un ejecutable mediante la variable de entorno `UNH_BROWSER_PATH`.
@@ -109,10 +113,10 @@ Para incluir la consulta real desde el navegador:
 
 ```powershell
 $env:UNH_LIVE_TEST = '1'
-node --test tests/data.test.cjs tests/browser.test.cjs
+node --test tests/data.test.cjs tests/browser.test.cjs tests/appearance.test.cjs tests/archivistico.test.cjs
 ```
 
-La prueba real verifica CORS y la coherencia de los indicadores; guarda capturas de escritorio y móvil en `test-results/`, excluido de Git. Necesita conexión a Internet y puede fallar si Google Sheets no está disponible. No modifica la hoja. En la verificación del 18/12/2026 se recibieron **177 registros: 151 SI, 8 EN PROCESO y 18 NO**, agrupados en **46 dependencias**, con **85 %** de avance. Estas cifras documentan esa consulta; no se utilizan como fuente ni expectativa fija del programa.
+La prueba real verifica CORS y compara cada registro A:F, las agrupaciones e indicadores con la respuesta descargada; guarda capturas de escritorio y móvil en `test-results/`, excluido de Git. Necesita conexión a Internet y puede fallar si Google Sheets no está disponible. No modifica la hoja. En la verificación del rediseño del 18/12/2026 se recibieron **177 registros: 151 SI, 9 EN PROCESO y 17 NO**, agrupados en **46 dependencias**, con **85 %** de avance. DEUN tenía una sección EN PROCESO; URH, cinco secciones (una EN PROCESO y cuatro NO); las nueve facultades, 95 secciones (88 SI, tres EN PROCESO y cuatro NO). Estas cifras documentan esa consulta; no se utilizan como fuente ni expectativa fija del programa.
 
 ## Antes de publicar en GitHub Pages
 
@@ -121,5 +125,5 @@ La prueba real verifica CORS y la coherencia de los indicadores; guarda capturas
 3. Con filtros seleccionados, pulsa **Actualizar datos** varias veces y espera al menos 60 segundos. Verifica que se conserven y que no aumente el número de registros por duplicación.
 4. En las herramientas del navegador, desconecta la red y actualiza. Deben conservarse los datos y la fecha anteriores, con un aviso explícito. Reconecta y vuelve a actualizar para comprobar la recuperación.
 5. Ejecuta las pruebas automatizadas para los casos de CSV inválido, filas vacías, estados desconocidos, duplicados y cambios en el número de filas, sin modificar la hoja original.
-6. Publica los archivos de la raíz del proyecto, incluidos `index.html`, `Seguimiento_UNH.html`, `styles.css`, `config.js`, `data.js`, `dashboard.js` y `.nojekyll`. No publiques `node_modules` ni `test-results`. Los archivos de pruebas no son necesarios para servir el panel.
+6. Publica los archivos de la raíz del proyecto, incluidos `index.html`, `seguimiento-archivistico.html`, `archivistico.js`, `csv-sync.js`, `Seguimiento_UNH.html`, `styles.css`, `config.js`, `data.js`, `dashboard.js` y `.nojekyll`. No publiques `node_modules` ni `test-results`. Los archivos de pruebas no son necesarios para servir el panel.
 7. En el repositorio de GitHub, habilita Pages para la rama y carpeta donde estén los archivos. Abre la URL publicada, confirma que los recursos relativos cargan bajo la ruta del repositorio y repite la consulta, un filtro y la actualización manual. No hay paso de compilación ni configuración de secretos.

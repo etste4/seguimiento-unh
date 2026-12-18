@@ -68,7 +68,6 @@ button{cursor:pointer}
 .theme button[aria-pressed="true"]{background:var(--card);color:var(--primary);box-shadow:var(--shadow-sm)}
 .sync{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 5px 5px 14px;font-size:12.5px;color:var(--ink-2)}
 .sync .dot{width:8px;height:8px;border-radius:50%;background:var(--si);box-shadow:0 0 0 4px var(--si-soft)}
-.sync.demo .dot{background:var(--primary-2);box-shadow:0 0 0 4px rgba(47,107,208,.18)}
 .sync.loading .dot{background:var(--gold);animation:pulse 1s infinite}
 .sync.error .dot{background:var(--no)}
 @keyframes pulse{50%{opacity:.3}}
@@ -142,6 +141,7 @@ button{cursor:pointer}
 .bar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--line-2);gap:2px}
 .bar i{display:block;height:100%;width:0;transition:width 1s cubic-bezier(.2,.7,.2,1)}
 .bar .s{background:var(--si)}.bar .p{background:var(--pr)}.bar .n{background:var(--no)}
+.bar .u{background:var(--ink-3)}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2)}
 .legend span{display:flex;align-items:center;gap:6px}
 .legend i{width:10px;height:10px;border-radius:50%}
@@ -308,6 +308,8 @@ footer.src{color:var(--ink-3);font-size:12.5px;padding:10px 0 34px;position:rela
 [data-theme="dark"] .tile,[data-theme="dark"] .sugg .av,[data-theme="dark"] .pcard .av,[data-theme="dark"] .dr-av,[data-theme="dark"] .verdict .vi{color:#0b1120}
 [data-theme="dark"] .tile small,[data-theme="dark"] .chip[aria-pressed="true"] .n{opacity:1}
 
+.data-notice{margin-top:16px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--no-soft);color:var(--no-ink);font-size:13px;overflow-wrap:anywhere}
+#dataDetails{margin-top:8px}#dataDetails summary{cursor:pointer;color:var(--ink-2)}#dataDetails p{margin-top:6px}#validationList{padding-left:22px;max-height:180px;overflow:auto;overflow-wrap:anywhere}
 /* =================== RESPONSIVE =================== */
 @media (max-width:1000px){
   .s3{grid-column:span 6}.s4,.s5,.s6,.s7,.s8{grid-column:span 12}
@@ -357,6 +359,7 @@ footer.src{color:var(--ink-3);font-size:12.5px;padding:10px 0 34px;position:rela
 </header>
 
 <div class="wrap" id="heroWrap">
+  <p class="data-notice" id="dataNotice" role="status" hidden></p>
   <!-- ============ BUSCA TU OFICINA ============ -->
   <section class="hero">
     <div>
@@ -399,10 +402,10 @@ footer.src{color:var(--ink-3);font-size:12.5px;padding:10px 0 34px;position:rela
   <!-- ============ INDICADORES ============ -->
   <section class="view" id="v-ind" role="tabpanel">
     <div class="grid">
-      <div class="card kpi s3" style="color:var(--si)"><span class="ic" style="background:var(--si-soft)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg></span><div style="color:var(--ink)"><span class="lb">Cumplimiento general</span><b class="num" data-count id="kCump">0</b><small id="kCumpS"></small></div></div>
-      <div class="card kpi s3" style="color:var(--no)"><span class="ic" style="background:var(--no-soft)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 8v4m0 4h.01"/><circle cx="12" cy="12" r="9"/></svg></span><div style="color:var(--ink)"><span class="lb">Secciones por registrar</span><b class="num" data-count id="kPend">0</b><small id="kPendS"></small></div></div>
-      <div class="card kpi s3" style="color:var(--primary)"><span class="ic" style="background:var(--bg-2)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg></span><div style="color:var(--ink)"><span class="lb">Oficinas al 100 %</span><b class="num" data-count id="kFull">0</b><small id="kFullS"></small></div></div>
-      <div class="card kpi s3" style="color:var(--pr)"><span class="ic" style="background:var(--pr-soft)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4m0 4h.01"/></svg></span><div style="color:var(--ink)"><span class="lb">Oficinas sin avance</span><b class="num" data-count id="kZero">0</b><small id="kZeroS"></small></div></div>
+      <div class="card kpi s3" style="color:var(--si)"><span class="ic" style="background:var(--si-soft)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg></span><div style="color:var(--ink)"><span class="lb">Cumplimiento general</span><b class="num" data-count id="kCump">—</b><small id="kCumpS"></small></div></div>
+      <div class="card kpi s3" style="color:var(--no)"><span class="ic" style="background:var(--no-soft)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 8v4m0 4h.01"/><circle cx="12" cy="12" r="9"/></svg></span><div style="color:var(--ink)"><span class="lb">Secciones por registrar</span><b class="num" data-count id="kPend">—</b><small id="kPendS"></small></div></div>
+      <div class="card kpi s3" style="color:var(--primary)"><span class="ic" style="background:var(--bg-2)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg></span><div style="color:var(--ink)"><span class="lb">Oficinas al 100 %</span><b class="num" data-count id="kFull">—</b><small id="kFullS"></small></div></div>
+      <div class="card kpi s3" style="color:var(--pr)"><span class="ic" style="background:var(--pr-soft)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4m0 4h.01"/></svg></span><div style="color:var(--ink)"><span class="lb">Oficinas sin avance</span><b class="num" data-count id="kZero">—</b><small id="kZeroS"></small></div></div>
 
       <div class="card s5">
         <div class="ch-head"><div><h3>Cumplimiento por tipo de oficina</h3><p class="hint">% de secciones al día en cada grupo</p></div></div>
@@ -481,7 +484,15 @@ footer.src{color:var(--ink-3);font-size:12.5px;padding:10px 0 34px;position:rela
   </section>
 </main>
 
-<footer class="src"><div class="wrap">Fuente: Google Sheets publicado. Se consulta cada 60 s; Google puede tardar unos minutos en publicar los cambios.</div></footer>
+<footer class="src"><div class="wrap">Fuente: Google Sheets publicado. Se consulta cada 60 s; Google puede tardar unos minutos en publicar los cambios.
+  <details id="dataDetails"><summary>Ver detalles de los datos <span id="warningCount"></span></summary>
+    <p id="syncDetail">Todavía no hay datos cargados.</p>
+    <p>Última consulta exitosa: <time id="lastSuccess">todavía no realizada</time>.</p>
+    <p>Último cambio detectado en el CSV publicado: <time id="lastChange">no detectado en esta sesión</time>.</p>
+    <p>La primera carga establece la referencia. Estas fechas no indican cuándo se editó Google Sheets.</p>
+    <ul id="validationList"></ul>
+  </details>
+</div></footer>
 
 <div class="veil" id="veil"></div>
 <aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="drTitle">
@@ -491,7 +502,7 @@ footer.src{color:var(--ink-3);font-size:12.5px;padding:10px 0 34px;position:rela
     <h3 id="drTitle"></h3>
     <p id="drSub"></p>
     <div class="verdict" id="drVerdict"></div>
-    <div class="bar" id="drBar"><i class="s"></i><i class="p"></i><i class="n"></i></div>
+    <div class="bar" id="drBar"><i class="s"></i><i class="p"></i><i class="n"></i><i class="u" id="drUnknown" hidden></i></div>
   </div>
   <div class="dr-list" id="drList"></div>
   <div class="dr-foot">
@@ -502,495 +513,10 @@ footer.src{color:var(--ink-3);font-size:12.5px;padding:10px 0 34px;position:rela
 <div class="tip" id="tip"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script>
-/* =========================================================
-   CONFIGURACIÓN
-   Pega la URL CSV de tu hoja publicada:
-   Archivo → Compartir → Publicar en la web → (hoja) → CSV
-   Vacía = datos de ejemplo.
-   ========================================================= */
-const SHEET_CSV_URL = "";
-const REFRESH_MS = 60000;
-const FIRMA = "Archivo Central – Universidad Nacional de Huancavelica";
-const COLS = {
-  sigla:["sigla","siglas","codigo"], nombre:["seccion","nombre","nombre de seccion","nombre seccion"],
-  dep:["dependencia","dependencias","unidad","organo","oficina"], estado:["estado","situacion","cumple"], grupo:["tipo","categoria","grupo"]
-};
-function inferGroup(name){
-  const n = norm(name);
-  if (n.includes("facultad")) return "Facultades";
-  if (/(academic|investigacion|posgrado|innovacion|admision|registro|biblioteca|calidad|idiomas|preuniversitario)/.test(n)) return "Académico";
-  return "Administración";
-}
+<script src="config.js" defer></script>
+<script src="data.js" defer></script>
+<script src="csv-sync.js" defer></script>
+<script src="archivistico.js" defer></script>
 
-/* ---------- datos de ejemplo ---------- */
-function demoData(){
-  const D = [], add = (ds, dn, secs) => secs.forEach(([s,n,e]) => D.push({sigla:s, nombre:n, depSig:ds, depNom:dn, estado:e}));
-  add("ASUN","Asamblea Universitaria",[["ASUN","Asamblea Universitaria","si"]]);
-  add("COUN","Consejo Universitario",[["COUN","Consejo Universitario","si"]]);
-  add("THU","Tribunal de Honor Universitario",[["THU","Tribunal de Honor Universitario","si"]]);
-  add("DEUN","Defensoría Universitaria",[["DEUN","Defensoría Universitaria","proceso"]]);
-  add("COEL","Comité Electoral",[["COEL","Comité Electoral","si"]]);
-  add("RECT","Rectorado",[["RECT","Rectorado","si"],["OII","Oficina de Integridad Institucional","si"],["ORSU","Oficina de Responsabilidad Social Universitaria","no"],["UGA","Unidad de Gestión Ambiental","si"],["DPBS","Dirección de Producción de Bienes y Servicios","si"],["DPBS-CEIM","Centro de Impresiones","si"]]);
-  add("OTI","Oficina de Tecnologías de la Información",[["OTI","Oficina de Tecnologías de la Información","si"]]);
-  add("URH","Unidad de Recursos Humanos",[["URH","Unidad de Recursos Humanos","proceso"],["URH-ESC","Escalafón","no"],["URH-REM","Remuneraciones","no"],["URH-SEL","Selección de Personal","no"],["URH-BIE","Bienestar de Personal","no"]]);
-  add("DPSEC","Dirección de Planeamiento",[["DPSEC","Dirección de Planeamiento","no"],["DPSEC-PRE","Presupuesto","no"]]);
-  add("UCON","Unidad de Contabilidad",[["UCON","Unidad de Contabilidad","no"]]);
-  add("VRAC","Vicerrectorado Académico",[["VRAC","Vicerrectorado Académico","no"]]);
-  add("EPG","Escuela de Posgrado",[["EPG","Escuela de Posgrado","no"]]);
-  add("DGAC","Dirección de Gestión Académica",[["DGAC","Dirección de Gestión Académica","si"],["DGAC-REG","Registro Académico","si"],["DGAC-ADM","Admisión","proceso"],["DGAC-GRA","Grados y Títulos","proceso"],["DGAC-CUR","Currículo","no"]]);
-  add("FCI","Facultad de Ciencias de Ingeniería",[["FCI","Decanato","si"],["FCI-SA","Secretaría Académica","si"],["FCI-UI","Unidad de Investigación","si"],["FCI-UPG","Unidad de Posgrado","si"],["FCI-DA","Departamento Académico","si"],["FCI-EPC","Escuela Prof. de Ing. Civil","si"],["FCI-EPA","Escuela Prof. de Ing. Agroindustrial","proceso"],["FCI-EPM","Escuela Prof. de Ing. de Minas","proceso"],["FCI-LAB","Laboratorios","no"],["FCI-RSU","Responsabilidad Social","no"],["FCI-BIB","Biblioteca Especializada","no"]]);
-  add("SEGE","Secretaría General",[["SEGE","Secretaría General","si"],["SEGE-TD","Trámite Documentario","si"],["SEGE-AC","Archivo Central","si"],["SEGE-RES","Resoluciones","proceso"],["SEGE-FED","Fedatarios","proceso"]]);
-  add("DBU","Dirección de Bienestar Universitario",[["DBU","Dirección de Bienestar Universitario","si"],["DBU-SS","Servicio Social","si"],["DBU-CU","Comedor Universitario","si"],["DBU-DEP","Deportes","si"],["DBU-CUL","Cultura","si"],["DBU-PSI","Psicopedagogía","si"],["DBU-TOP","Tópico","no"],["DBU-TRA","Transporte","no"]]);
-  add("FDYCP","Facultad de Derecho y Ciencias Políticas",[["FDYCP","Decanato","si"],["FDYCP-SA","Secretaría Académica","si"],["FDYCP-UI","Unidad de Investigación","si"],["FDYCP-UPG","Unidad de Posgrado","si"],["FDYCP-DA","Departamento Académico","si"],["FDYCP-EPD","Escuela Prof. de Derecho","si"],["FDYCP-CON","Consultorio Jurídico","proceso"]]);
-  add("FCED","Facultad de Ciencias de la Educación",[["FCED","Decanato","si"],["FCED-SA","Secretaría Académica","si"],["FCED-UI","Unidad de Investigación","si"],["FCED-UPG","Unidad de Posgrado","si"],["FCED-DA","Departamento Académico","si"],["FCED-EP1","Escuela Prof. de Educación Inicial","si"],["FCED-EP2","Escuela Prof. de Educación Primaria","si"],["FCED-EP3","Escuela Prof. de Educación Secundaria","no"]]);
-  const gen = ["Dirección","Secretaría","Unidad de Investigación","Unidad de Posgrado","Departamento Académico","Escuela Profesional","Coordinación","Área Técnica"];
-  [["VRIN","Vicerrectorado de Investigación",5],["DGA","Dirección General de Administración",5],["UAB","Unidad de Abastecimiento",4],["UTES","Unidad de Tesorería",3],["UPAT","Unidad de Patrimonio",3],["OAJ","Oficina de Asesoría Jurídica",2],["OCI","Órgano de Control Institucional",2],["OCRI","Oficina de Cooperación Internacional",2],["OCII","Oficina de Comunicación e Imagen",2],["DGC","Dirección de Gestión de la Calidad",3],["DIN","Dirección de Innovación",3],["BIBC","Biblioteca Central",3],["DINF","Dirección de Infraestructura",4],["OSC","Oficina de Servicios Complementarios",3],["CPRE","Centro Preuniversitario",3],["CIDI","Centro de Idiomas",3],["FCE","Facultad de Ciencias Empresariales",6],["FCA","Facultad de Ciencias Agrarias",7],["FIMCA","Facultad de Ing. de Minas, Civil y Ambiental",7],["FIES","Facultad de Ing. Electrónica y Sistemas",6],["FCS","Facultad de Ciencias de la Salud",6],["FENF","Facultad de Enfermería",6],["FCCI","Facultad de Ing. Industrial",5],["DADM","Dirección de Admisión",4],["UREG","Unidad de Registros Académicos",4],["UEST","Unidad de Estadística",2],["UEJE","Unidad Ejecutora de Inversiones",4],["UFOR","Unidad Formuladora",4]]
-    .forEach(([s,n,k]) => add(s, n, Array.from({length:k}, (_, i) => [i ? `${s}-${String(i).padStart(2,"0")}` : s, i ? gen[i % gen.length] : n, "si"])));
-  return D;
-}
-
-/* ---------- utilidades ---------- */
-const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const norm = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
-const LABEL = {si:"Cumple", proceso:"En proceso", no:"No cumple", na:"Sin dato"};
-const ORDER = {no:0, proceso:1, na:2, si:3};
-const BUCKETS = [
-  {k:"b0", l:"Sin avance", r:"0 %", c:"var(--no)", t:p => p === 0},
-  {k:"b1", l:"Inicial", r:"1–49 %", c:"var(--lo)", t:p => p > 0 && p < 50},
-  {k:"b2", l:"Avanzado", r:"50–99 %", c:"var(--pr)", t:p => p >= 50 && p < 100},
-  {k:"b3", l:"Completo", r:"100 %", c:"var(--si)", t:p => p === 100}
-];
-const lvl = p => BUCKETS.find(b => b.t(p));
-const lvlColor = p => lvl(p).c;
-const lvlInk = p => p === 100 ? "var(--si-ink)" : p >= 50 ? "var(--pr-ink)" : "var(--no-ink)";
-const plural = (n, a, b) => n === 1 ? a : b;
-const title = s => { const t = String(s ?? "").trim(); return t && t === t.toUpperCase() ? t.toLowerCase().replace(/(^|\s|\()(\p{L})/gu, (m,a,b) => a + b.toUpperCase()).replace(/\b(De|Del|La|Las|Los|Y|E|En|Para)\b/g, w => w.toLowerCase()) : t; };
-function parseEstado(v){ const n = norm(v); if (["si","s","cumple","conforme"].includes(n)) return "si"; if (["no","n","no cumple"].includes(n)) return "no"; if (/proceso|avance|pend/.test(n)) return "proceso"; return "na"; }
-function parseCSV(text){
-  const rows = []; let row = [], f = "", q = false;
-  for (let i = 0; i < text.length; i++){ const c = text[i];
-    if (q){ if (c === '"'){ if (text[i+1] === '"'){ f += '"'; i++; } else q = false; } else f += c; }
-    else if (c === '"') q = true; else if (c === ","){ row.push(f); f = ""; }
-    else if (c === "\n" || c === "\r"){ if (c === "\r" && text[i+1] === "\n") i++; row.push(f); rows.push(row); row = []; f = ""; }
-    else f += c; }
-  if (f || row.length){ row.push(f); rows.push(row); }
-  return rows.filter(r => r.some(x => x.trim()));
-}
-function rowsToData(rows){
-  const h = rows.findIndex(r => r.some(c => COLS.estado.includes(norm(c))));
-  if (h < 0) throw new Error("No se encontró la columna «Estado».");
-  const head = rows[h].map(norm), find = k => head.findIndex(c => k.includes(c));
-  const ix = {sigla:find(COLS.sigla), nombre:find(COLS.nombre), dep:find(COLS.dep), estado:find(COLS.estado), grupo:find(COLS.grupo)};
-  const sig = head.map((c,i) => COLS.sigla.includes(c) ? i : -1).filter(i => i >= 0), dsi = sig.length > 1 ? sig[1] : -1;
-  return rows.slice(h+1).map(r => {
-    const raw = ix.dep >= 0 ? r[ix.dep] : ""; let ds = dsi >= 0 ? r[dsi] : "", dn = raw;
-    const m = String(raw).match(/^\s*([A-ZÁÉÍÓÚÑ0-9\-]{2,})\s*[·\-–|:]\s*(.+)$/); if (m){ ds = ds || m[1]; dn = m[2]; }
-    return {sigla:(r[ix.sigla] ?? "").trim(), nombre:title(r[ix.nombre]), depSig:(ds || dn).trim(), depNom:title(dn), estado:parseEstado(r[ix.estado]), grupo:ix.grupo >= 0 ? r[ix.grupo] : ""};
-  }).filter(d => d.sigla || d.nombre);
-}
-
-/* ---------- estado ---------- */
-const ui = {tab:"ind", status:"all", dep:"", q:"", mapGroup:"Todas", bucket:"", pFilter:"all", pGroup:"Todas", pq:"", sort:{k:"i", dir:1}};
-let DATA = [], DEPS = [], C = {}, lastHash = "", openDep = null, firstPaint = true;
-function build(data){
-  DATA = data.map((d, i) => ({...d, i:i+1, grupo:d.grupo || inferGroup(d.depNom)}));
-  const map = new Map();
-  DATA.forEach(d => { if (!map.has(d.depSig)) map.set(d.depSig, {sig:d.depSig, nom:d.depNom, grupo:d.grupo, si:0, proceso:0, no:0, na:0, total:0, secs:[]});
-    const g = map.get(d.depSig); g[d.estado]++; g.total++; g.secs.push(d); });
-  DEPS = [...map.values()].map(g => ({...g, pct:pct(g.si, g.total), pend:g.total - g.si}));
-  C = {si:0, proceso:0, no:0, na:0, T:DATA.length}; DATA.forEach(d => C[d.estado]++);
-}
-const GROUPS = () => ["Todas", ...[...new Set(DEPS.map(d => d.grupo))].sort()];
-const W = (d, k) => (d[k] / d.total * 100) + "%";
-function countUp(el, to, suf = ""){ const t0 = performance.now(), d = 1000; const st = t => { const p = Math.min((t - t0) / d, 1); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))) + suf; if (p < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); }
-function grow(root = document){ requestAnimationFrame(() => requestAnimationFrame(() => root.querySelectorAll("[data-w]").forEach(e => e.style[e.dataset.prop || "width"] = e.dataset.w))); }
-
-/* ---------- héroe + buscador ---------- */
-function renderHero(){
-  const R = 100, L = 2 * Math.PI * R, gap = 8; let off = 0;
-  $("#heroSegs").innerHTML = [["si","var(--si)"],["proceso","var(--pr)"],["no","var(--no)"]].map(([k, col]) => {
-    const len = C[k] / C.T * L, seg = Math.max(len - gap, 2);
-    const s = `<circle cx="150" cy="150" r="${R}" fill="none" stroke="${col}" stroke-width="20" stroke-linecap="round" stroke-dasharray="${seg} ${L - seg}" stroke-dashoffset="${-off}"/>`; off += len; return s; }).join("");
-  $("#heroPct").textContent = pct(C.si, C.T) + "%";
-  const z = DEPS.filter(d => d.pct === 0).sort((a, b) => b.pend - a.pend).slice(0, 4);
-  $("#quick").innerHTML = z.length ? `Sin avance aún:` + z.map(d => `<button data-dep="${esc(d.sig)}">${esc(d.sig)}</button>`).join("") : "";
-}
-let sIdx = -1, sItems = [];
-function suggest(q){
-  const box = $("#sugg"), n = norm(q);
-  if (!n){ box.hidden = true; $("#heroWrap").classList.remove("open"); $("#finderBox").setAttribute("aria-expanded", "false"); return; }
-  const hits = DEPS.map(d => {
-    const a = norm(d.sig), b = norm(d.nom);
-    let sc = a === n ? 100 : a.startsWith(n) ? 80 : b.startsWith(n) ? 70 : b.includes(n) ? 50 : a.includes(n) ? 40 : 0;
-    if (!sc && d.secs.some(s => norm(s.sigla).includes(n) || norm(s.nombre).includes(n))) sc = 20;
-    return {d, sc};
-  }).filter(x => x.sc).sort((x, y) => y.sc - x.sc || x.d.sig.localeCompare(y.d.sig)).slice(0, 8);
-  sItems = hits.map(h => h.d); sIdx = hits.length ? 0 : -1;
-  box.innerHTML = hits.length ? hits.map((h, i) => `<button role="option" class="${i === 0 ? "act" : ""}" data-dep="${esc(h.d.sig)}">
-    <span class="av" style="background:${lvlColor(h.d.pct)}">${esc(h.d.sig.slice(0,6))}</span>
-    <span><b>${esc(h.d.nom)}</b><small>${esc(h.d.sig)} · ${h.d.pend ? h.d.pend + " " + plural(h.d.pend, "pendiente", "pendientes") : "al día"}${h.sc === 20 ? " · contiene la sección buscada" : ""}</small></span>
-    <span class="pc" style="color:${lvlInk(h.d.pct)}">${h.d.pct}%</span></button>`).join("")
-    : `<div class="none">No encontramos «${esc(q)}». Prueba con la sigla o parte del nombre.</div>`;
-  box.hidden = false; $("#heroWrap").classList.add("open"); $("#finderBox").setAttribute("aria-expanded", "true");
-}
-const finder = $("#finder");
-finder.addEventListener("input", e => suggest(e.target.value));
-finder.addEventListener("focus", e => e.target.value && suggest(e.target.value));
-finder.addEventListener("keydown", e => {
-  const opts = $$("#sugg button");
-  if (e.key === "ArrowDown" || e.key === "ArrowUp"){ e.preventDefault(); if (!opts.length) return; sIdx = (sIdx + (e.key === "ArrowDown" ? 1 : -1) + opts.length) % opts.length; opts.forEach((o, i) => o.classList.toggle("act", i === sIdx)); opts[sIdx].scrollIntoView({block:"nearest"}); }
-  if (e.key === "Enter" && sItems[sIdx]){ e.preventDefault(); pick(sItems[sIdx].sig); }
-  if (e.key === "Escape") hideSugg();
-});
-$("#finderGo").onclick = () => { if (sItems[sIdx]) pick(sItems[sIdx].sig); else { suggest(finder.value); finder.focus(); } };
-document.addEventListener("click", e => { if (!e.target.closest("#finderBox")) hideSugg(); });
-function hideSugg(){ $("#sugg").hidden = true; $("#heroWrap").classList.remove("open"); $("#finderBox").setAttribute("aria-expanded", "false"); }
-function pick(sig){ hideSugg(); finder.value = DEPS.find(d => d.sig === sig)?.nom || ""; openDrawer(sig); }
-
-/* ---------- indicadores ---------- */
-function renderKPIs(){
-  const full = DEPS.filter(d => d.pct === 100).length, zero = DEPS.filter(d => d.pct === 0).length, pend = C.proceso + C.no;
-  const set = (id, v, suf = "") => { const el = $(id); el.dataset.to = v; el.dataset.suf = suf; el.textContent = v + suf; };
-  set("#kCump", pct(C.si, C.T), "%"); $("#kCumpS").textContent = `${C.si} de ${C.T} secciones al día`;
-  set("#kPend", pend); $("#kPendS").textContent = `${C.no} en NO · ${C.proceso} en proceso`;
-  set("#kFull", full); $("#kFullS").textContent = `de ${DEPS.length} oficinas (${pct(full, DEPS.length)} %)`;
-  set("#kZero", zero); $("#kZeroS").textContent = zero ? "ninguna sección al día todavía" : "¡todas tienen avance!";
-}
-function miniRing(p, size = 62){ const r = size / 2 - 6, L = 2 * Math.PI * r, c = size / 2;
-  return `<svg class="mring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="var(--line)" stroke-width="7"/><circle class="arc" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${lvlColor(p)}" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 ${L}" data-w="${p / 100 * L} ${L}" data-prop="strokeDasharray" transform="rotate(-90 ${c} ${c})"/><text x="${c}" y="${c + 4.5}" text-anchor="middle" font-size="${size / 4.6}">${p}%</text></svg>`; }
-function renderGroups(){
-  $("#grpBox").innerHTML = GROUPS().slice(1).map(g => {
-    const ds = DEPS.filter(d => d.grupo === g), t = {si:0, proceso:0, no:0, total:0};
-    ds.forEach(d => { t.si += d.si; t.proceso += d.proceso; t.no += d.no; t.total += d.total; });
-    const full = ds.filter(d => d.pct === 100).length;
-    return `<div class="grp">${miniRing(pct(t.si, t.total))}<div><b>${esc(g)}</b><small>${ds.length} oficinas · ${full} al 100 % · ${t.total - t.si} ${plural(t.total - t.si, "sección pendiente", "secciones pendientes")}</small>
-      <div class="bar"><i class="s" data-w="${W(t, "si")}"></i><i class="p" data-w="${W(t, "proceso")}"></i><i class="n" data-w="${W(t, "no")}"></i></div></div></div>`;
-  }).join("") + `<div class="legend" style="margin-top:12px"><span><i style="background:var(--si)"></i>Cumple</span><span><i style="background:var(--pr)"></i>En proceso</span><span><i style="background:var(--no)"></i>No cumple</span></div>`;
-}
-function renderCols(){
-  const counts = BUCKETS.map(b => DEPS.filter(d => b.t(d.pct)).length), max = Math.max(...counts, 1);
-  $("#cols").innerHTML = BUCKETS.map((b, i) => `<button class="colb" data-bucket="${b.k}" aria-pressed="${ui.bucket === b.k}" title="Resaltar oficinas: ${b.l}">
-    <span class="v num" style="color:${b.c}">${counts[i]}</span>
-    <span class="col" style="background:${b.c}" data-w="${Math.max(counts[i] / max * 100, 3) * 1.55}px" data-prop="height"></span>
-    <span class="l">${b.l}<small>${b.r}</small></span></button>`).join("");
-}
-function renderTop(){
-  const top = DEPS.filter(d => d.pend > 0).sort((a, b) => b.pend - a.pend || b.no - a.no).slice(0, 8), max = Math.max(...top.map(d => d.pend), 1);
-  $("#topPend").innerHTML = top.map(d => `<button class="hb" data-dep="${esc(d.sig)}" title="${esc(d.nom)}">
-    <span class="sg">${esc(d.sig)}</span>
-    <span class="tr"><i style="background:var(--no)" data-w="${d.no / max * 100}%"></i><i style="background:var(--pr)" data-w="${d.proceso / max * 100}%"></i></span>
-    <span class="v num">${d.pend}</span></button>`).join("");
-}
-function renderMosaic(){
-  const list = [...DEPS].sort((a, b) => a.pct - b.pct || b.pend - a.pend || a.sig.localeCompare(b.sig));
-  $("#mosaic").innerHTML = list.map(d => `<button class="tile" data-dep="${esc(d.sig)}" data-b="${lvl(d.pct).k}" style="background:${lvlColor(d.pct)}" aria-label="${esc(d.nom)}: ${d.pct}%">
-    <b>${esc(d.sig)}</b><span><span class="p num">${d.pct}%</span><br><small>${d.si}/${d.total} secciones</small></span></button>`).join("");
-  applyBucket();
-}
-function applyBucket(){
-  $("#mosaic").classList.toggle("dim", !!ui.bucket);
-  $$("#mosaic .tile").forEach(t => t.classList.toggle("off", !!ui.bucket && t.dataset.b !== ui.bucket));
-  $$("#cols .colb").forEach(c => c.setAttribute("aria-pressed", c.dataset.bucket === ui.bucket));
-}
-
-/* mapa radial */
-const CX = 430, R0 = 200, R1 = 360;
-function renderMap(){
-  const groups = GROUPS().slice(1), total = DEPS.length, GAP = 8 * Math.PI / 180, TOP = 18 * Math.PI / 180;
-  const span = 2 * Math.PI - GAP * (groups.length - 1) - TOP; let a = -Math.PI / 2 + TOP / 2, svg = "", spokes = "", dots = "", labels = "";
-  [100, 50, 0].forEach(p => { const r = R0 + (100 - p) / 100 * (R1 - R0); svg += `<circle class="guide" cx="${CX}" cy="${CX}" r="${r}"/><text class="glabel" x="${CX}" y="${CX - r - 6}" text-anchor="middle">${p} %</text>`; });
-  groups.forEach(g => {
-    const list = DEPS.filter(d => d.grupo === g).sort((x, y) => y.pct - x.pct || x.sig.localeCompare(y.sig));
-    const gSpan = span * list.length / total, mid = a + gSpan / 2;
-    labels += `<text class="sector" x="${CX + Math.cos(mid) * 396}" y="${CX + Math.sin(mid) * 396}" text-anchor="${Math.abs(Math.cos(mid)) < .25 ? "middle" : Math.cos(mid) > 0 ? "start" : "end"}" dominant-baseline="middle">${esc(g)}</text>`;
-    list.forEach((d, i) => {
-      const ang = a + gSpan * (i + .5) / list.length, r = R0 + (100 - d.pct) / 100 * (R1 - R0), x = CX + Math.cos(ang) * r, y = CX + Math.sin(ang) * r, rad = Math.min(6 + Math.sqrt(d.total) * 2.6, 16);
-      const lab = d.pct < 100 ? `<text x="${Math.cos(ang) * (rad + 6)}" y="${Math.sin(ang) * (rad + 6)}" text-anchor="${Math.cos(ang) > 0 ? "start" : "end"}" dominant-baseline="middle">${esc(d.sig)}</text>` : "";
-      spokes += `<line class="spoke" data-g="${esc(g)}" x1="${CX}" y1="${CX}" x2="${x}" y2="${y}" opacity=".5"/>`;
-      dots += `<g class="dot" data-dep="${esc(d.sig)}" data-g="${esc(g)}" data-x="${x}" data-y="${y}" style="transform:translate(${CX}px,${CX}px)" tabindex="0" role="button" aria-label="${esc(d.nom)}: ${d.pct}%"><circle r="${rad}" fill="${lvlColor(d.pct)}"/>${lab}</g>`;
-    });
-    a += gSpan + GAP;
-  });
-  const P = pct(C.si, C.T);
-  $("#map").innerHTML = svg + spokes + labels + `<defs><radialGradient id="hubg" cx="35%" cy="30%"><stop offset="0" stop-color="#3c74d6"/><stop offset="1" stop-color="#143a7a"/></radialGradient></defs>
-    <g class="orbit"><circle cx="${CX}" cy="${CX}" r="134" fill="none" stroke="var(--gold)" stroke-width="2" stroke-dasharray="4 7"/></g>
-    <circle cx="${CX}" cy="${CX}" r="118" fill="url(#hubg)"/>
-    <circle cx="${CX}" cy="${CX}" r="118" fill="none" stroke="var(--gold)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${P / 100 * 741} 741" transform="rotate(-90 ${CX} ${CX})"/>
-    <text class="hub-t" x="${CX}" y="${CX + 8}" text-anchor="middle">${P}%</text><text class="hub-s" x="${CX}" y="${CX + 38}" text-anchor="middle">INSTITUCIONAL</text>` + dots;
-  $("#mapChips").innerHTML = GROUPS().map(g => `<button class="chip" data-mg="${esc(g)}" aria-pressed="${ui.mapGroup === g}">${esc(g)}</button>`).join("");
-  applyMapGroup();
-}
-function flyDots(){ $$("#map .dot").forEach((g, i) => setTimeout(() => g.style.transform = `translate(${g.dataset.x}px,${g.dataset.y}px)`, 60 + i * 16)); }
-function applyMapGroup(){ const on = ui.mapGroup !== "Todas"; $("#map").classList.toggle("dim", on); $$("#map .dot,#map .spoke").forEach(e => e.classList.toggle("off", on && e.dataset.g !== ui.mapGroup)); $$("#mapChips .chip").forEach(c => c.setAttribute("aria-pressed", c.dataset.mg === ui.mapGroup)); }
-
-/* tooltip compartido (mapa + mosaico + top) */
-const tip = $("#tip");
-document.addEventListener("mousemove", e => {
-  const t = e.target.closest("#map .dot, .tile, .hb");
-  if (!t){ tip.classList.remove("on"); return; }
-  const d = DEPS.find(z => z.sig === t.dataset.dep); if (!d) return;
-  tip.innerHTML = `<b>${esc(d.nom)}</b><span style="color:var(--ink-3)">${esc(d.sig)} · ${esc(d.grupo)}</span>
-    <div class="bar"><i class="s" style="width:${W(d,"si")}"></i><i class="p" style="width:${W(d,"proceso")}"></i><i class="n" style="width:${W(d,"no")}"></i></div>
-    <b style="display:inline;color:${lvlInk(d.pct)}">${d.pct}%</b> · ${d.pend ? d.pend + " " + plural(d.pend, "pendiente", "pendientes") : "al día"}`;
-  tip.style.left = Math.min(e.clientX + 16, innerWidth - 250) + "px"; tip.style.top = Math.max(e.clientY - 20, 10) + "px"; tip.classList.add("on");
-});
-$("#map").addEventListener("keydown", e => { const g = e.target.closest(".dot"); if (g && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); openDrawer(g.dataset.dep); } });
-
-/* ---------- pendientes ---------- */
-function pendDeps(){
-  const q = norm(ui.pq);
-  return DEPS.filter(d => d.pend > 0)
-    .filter(d => ui.pFilter === "all" || (ui.pFilter === "no" ? d.no > 0 : d.no === 0))
-    .filter(d => ui.pGroup === "Todas" || d.grupo === ui.pGroup)
-    .filter(d => !q || norm(d.sig + " " + d.nom).includes(q))
-    .sort((a, b) => a.pct - b.pct || b.pend - a.pend);
-}
-function renderPend(){
-  const all = DEPS.filter(d => d.pend > 0), list = pendDeps();
-  $("#pendCnt").textContent = all.length;
-  $("#pendSub").textContent = `${all.length} de ${DEPS.length} oficinas tienen secciones por registrar o en proceso (${C.proceso + C.no} secciones en total).`;
-  $("#pGroups").innerHTML = GROUPS().map(g => `<button class="chip" data-pg="${esc(g)}" aria-pressed="${ui.pGroup === g}">${esc(g)}</button>`).join("");
-  $$("#pSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === ui.pFilter));
-  $("#plist").innerHTML = list.length ? list.map(d => {
-    const items = d.secs.filter(s => s.estado !== "si").sort((a, b) => ORDER[a.estado] - ORDER[b.estado]);
-    return `<article class="pcard ${d.no ? "" : "prog"}">
-      <header><span class="av" style="background:${lvlColor(d.pct)}">${esc(d.sig.slice(0,6))}</span>
-        <div><h4>${esc(d.nom)}</h4><small>${esc(d.sig)} · ${esc(d.grupo)} · ${d.pct}% al día</small></div>
-        <div class="big"><b class="num">${d.pend}</b><small>${plural(d.pend, "pendiente", "pendientes")}</small></div></header>
-      <div class="bar"><i class="s" data-w="${W(d,"si")}"></i><i class="p" data-w="${W(d,"proceso")}"></i><i class="n" data-w="${W(d,"no")}"></i></div>
-      <div class="pitems">${items.map(s => `<div class="pitem"><span><b>${esc(s.sigla)}</b>${esc(s.nombre)}</span><span class="badge ${s.estado}">${LABEL[s.estado]}</span></div>`).join("")}</div>
-      <footer><button class="btn alt sm" data-copy="${esc(d.sig)}">Copiar aviso</button><button class="btn alt sm" data-dep="${esc(d.sig)}">Ver ficha</button></footer></article>`;
-  }).join("") : `<div class="allgood">${all.length ? "Ninguna oficina coincide con los filtros." : "🎉 ¡Todas las oficinas están al día!"}</div>`;
-  if (ui.tab === "pend") grow($("#plist"));
-}
-function aviso(d){
-  const items = d.secs.filter(s => s.estado !== "si").sort((a, b) => ORDER[a.estado] - ORDER[b.estado]);
-  return `Estimada ${d.nom} (${d.sig}):\n\nSegún el seguimiento del Programa de Control de Documentación Archivística, su oficina tiene ${d.pend} ${plural(d.pend, "sección pendiente", "secciones pendientes")} de registro:\n` +
-    items.map(s => `• ${s.sigla} – ${s.nombre} (${LABEL[s.estado]})`).join("\n") + `\n\nLes agradeceremos completar el registro a la brevedad.\n${FIRMA}`;
-}
-async function copy(text, msg){
-  try { await navigator.clipboard.writeText(text); }
-  catch(e){ const t = Object.assign(document.createElement("textarea"), {value:text}); document.body.append(t); t.select(); document.execCommand("copy"); t.remove(); }
-  toast(msg);
-}
-$("#copyAll").onclick = () => { const l = pendDeps(); copy(`Oficinas con registro pendiente – Programa de Control de Documentación Archivística (${new Date().toLocaleDateString("es-PE")})\n\n` + l.map(d => `• ${d.sig} – ${d.nom}: ${d.pend} ${plural(d.pend, "pendiente", "pendientes")} (${d.no} en NO, ${d.proceso} en proceso)`).join("\n"), `Lista de ${l.length} oficinas copiada`); };
-let pqT; $("#pq").addEventListener("input", e => { clearTimeout(pqT); pqT = setTimeout(() => { ui.pq = e.target.value.trim(); renderPend(); }, 150); });
-
-/* ---------- tabla ---------- */
-function filtered(){ const q = norm(ui.q); return DATA.filter(d => (ui.status === "all" || (ui.status === "pend" ? d.estado !== "si" : d.estado === ui.status)) && (!ui.dep || d.depSig === ui.dep) && (!q || norm(`${d.sigla} ${d.nombre} ${d.depSig} ${d.depNom}`).includes(q))); }
-function renderDepSel(){ $("#depSel").innerHTML = `<option value="">Todas las oficinas</option>` + [...DEPS].sort((a,b) => a.sig.localeCompare(b.sig)).map(d => `<option value="${esc(d.sig)}">${esc(d.sig)} — ${esc(d.nom)}</option>`).join(""); $("#depSel").value = ui.dep; }
-function renderTable(){
-  const rows = filtered(), {k, dir} = ui.sort, v = d => k === "estado" ? ORDER[d.estado] : k === "dep" ? d.depSig : k === "nombre" ? d.nombre : d.i;
-  rows.sort((a, b) => { const x = v(a), y = v(b); return (typeof x === "number" ? x - y : String(x).localeCompare(String(y))) * dir || a.i - b.i; });
-  $("#tbody").innerHTML = rows.map(d => `<tr><td class="n num">${d.i}</td>
-    <td class="c-sec"><span class="sg">${esc(d.sigla)}</span><span class="nm">${esc(d.nombre)}</span></td>
-    <td class="c-dep">${d.depSig === d.sigla && d.depNom === d.nombre ? `<span class="self">Titular de la oficina</span>` : `<button class="dchip" data-dep="${esc(d.depSig)}"><b>${esc(d.depSig)}</b>${esc(d.depNom)}</button>`}</td>
-    <td class="c-est"><span class="badge ${d.estado}">${LABEL[d.estado]}</span></td></tr>`).join("");
-  $("#empty").hidden = rows.length > 0;
-  const c = {si:0, proceso:0, no:0}; rows.forEach(d => c[d.estado] !== undefined && c[d.estado]++);
-  $("#cnt").textContent = `Mostrando ${rows.length} de ${DATA.length} secciones`;
-  $("#cntB").textContent = rows.length ? `${c.si} cumplen · ${c.proceso} en proceso · ${c.no} no cumplen` : "";
-  $$("thead th").forEach(th => { const b = th.querySelector("button"), on = b.dataset.k === k; on ? th.setAttribute("aria-sort", dir > 0 ? "ascending" : "descending") : th.removeAttribute("aria-sort"); b.querySelector(".ar").textContent = on && dir < 0 ? "▼" : "▲"; });
-  $$("#statusSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === ui.status));
-  $("#depSel").value = ui.dep;
-  const ch = []; if (ui.status !== "all") ch.push(["status", ui.status === "pend" ? "Pendientes" : LABEL[ui.status]]); if (ui.dep) ch.push(["dep", ui.dep]); if (ui.q) ch.push(["q", `“${ui.q}”`]);
-  $("#actf").hidden = !ch.length;
-  $("#actf").innerHTML = "Filtros:" + ch.map(([k, t]) => `<button class="fchip" data-rm="${k}">${esc(t)}<i>✕</i></button>`).join("") + `<button class="link" data-clear>Limpiar todo</button>`;
-}
-let qT; $("#q").addEventListener("input", e => { clearTimeout(qT); qT = setTimeout(() => { ui.q = e.target.value.trim(); renderTable(); }, 150); });
-$("#depSel").addEventListener("change", e => { ui.dep = e.target.value; renderTable(); });
-$("#csvBtn").onclick = () => {
-  const rows = [["N°","Sigla","Sección","Sigla oficina","Oficina","Estado"], ...filtered().map(d => [d.i, d.sigla, d.nombre, d.depSig, d.depNom, LABEL[d.estado]])];
-  const a = Object.assign(document.createElement("a"), {href:URL.createObjectURL(new Blob(["\ufeff" + rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n")], {type:"text/csv"})), download:"secciones-archivo-unh.csv"});
-  a.click(); URL.revokeObjectURL(a.href);
-};
-
-/* ---------- ficha de oficina ---------- */
-function openDrawer(sig){
-  const d = DEPS.find(z => z.sig === sig); if (!d) return; openDep = sig; tip.classList.remove("on");
-  $("#drAv").textContent = d.sig.slice(0, 6); $("#drAv").style.background = lvlColor(d.pct);
-  $("#drTitle").textContent = d.nom;
-  $("#drSub").innerHTML = `${esc(d.sig)} · ${esc(d.grupo)} · ${d.total} ${plural(d.total, "sección", "secciones")}`;
-  const ok = d.pend === 0;
-  $("#drVerdict").style.cssText = `background:${ok ? "var(--si-soft)" : d.no ? "var(--no-soft)" : "var(--pr-soft)"};color:${ok ? "var(--si-ink)" : d.no ? "var(--no-ink)" : "var(--pr-ink)"}`;
-  $("#drVerdict").innerHTML = ok
-    ? `<span class="vi" style="background:var(--si)">✓</span><div><b>¡Todo en orden!</b><small>Esta oficina registró todas sus secciones.</small></div>`
-    : `<span class="vi" style="background:${d.no ? "var(--no)" : "var(--pr)"}">${d.pend}</span><div><b>${plural(d.pend, "Falta registrar 1 sección", `Faltan registrar ${d.pend} secciones`)}</b><small>${d.no} en NO · ${d.proceso} en proceso · ${d.pct}% al día</small></div>`;
-  const [s, p, n] = $$("#drBar i"); s.style.width = W(d,"si"); p.style.width = W(d,"proceso"); n.style.width = W(d,"no");
-  const pend = d.secs.filter(x => x.estado !== "si").sort((a, b) => ORDER[a.estado] - ORDER[b.estado]), done = d.secs.filter(x => x.estado === "si");
-  const item = x => `<div class="dr-item"><div><b>${esc(x.sigla)}</b><span>${esc(x.nombre)}</span></div><span class="badge ${x.estado}">${LABEL[x.estado]}</span></div>`;
-  $("#drList").innerHTML = (pend.length ? `<div class="dr-sub">Por registrar</div>` + pend.map(item).join("") : "") + (done.length ? `<div class="dr-sub">Al día</div>` + done.map(item).join("") : "");
-  $("#drCopy").hidden = ok;
-  $("#drawer").classList.add("on"); $("#veil").classList.add("on"); $("#drawer").setAttribute("aria-hidden", "false"); $("#drClose").focus();
-}
-function closeDrawer(){ $("#drawer").classList.remove("on"); $("#veil").classList.remove("on"); $("#drawer").setAttribute("aria-hidden", "true"); }
-$("#drClose").onclick = closeDrawer; $("#veil").onclick = closeDrawer;
-$("#drCopy").onclick = () => copy(aviso(DEPS.find(d => d.sig === openDep)), "Aviso copiado: pégalo en el correo o WhatsApp");
-$("#drGo").onclick = () => { ui.dep = openDep; ui.status = "all"; ui.q = ""; $("#q").value = ""; renderTable(); closeDrawer(); setTab("sec", true); };
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
-
-/* ---------- pestañas ---------- */
-function setTab(t, scroll){
-  ui.tab = t;
-  $$("#tabs [role=tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
-  ["ind","pend","sec"].forEach(k => $("#v-" + k).hidden = k !== t);
-  movePill();
-  if (t === "ind"){ grow($("#v-ind")); animateKPIs(); }
-  if (t === "pend") grow($("#plist"));
-  if (scroll) $(".tabs-bar").scrollIntoView({behavior:"smooth"});
-  try { history.replaceState(null, "", "#" + t); } catch(e){}
-}
-function movePill(){ const b = $(`#tabs [data-tab="${ui.tab}"]`), p = $("#tabPill"); p.style.left = b.offsetLeft + "px"; p.style.width = b.offsetWidth + "px"; }
-function animateKPIs(){ $$("[data-count]").forEach(el => countUp(el, +el.dataset.to, el.dataset.suf)); }
-addEventListener("resize", movePill);
-
-/* animación al aparecer en pantalla */
-const io = new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) return; const el = en.target;
-  if (el.id === "map") flyDots(); else grow(el); io.unobserve(el); }), {threshold:.25});
-
-/* ---------- clics globales ---------- */
-document.addEventListener("click", e => {
-  const t = e.target.closest("[data-tab],[data-tab-go],[data-theme-set],[data-dep],[data-copy],[data-bucket],[data-mg],[data-pg],[data-p],[data-v],[data-rm],[data-clear],thead button");
-  if (!t) return;
-  if (t.dataset.tab) setTab(t.dataset.tab);
-  else if (t.dataset.tabGo) setTab(t.dataset.tabGo, true);
-  else if (t.dataset.themeSet) setTheme(t.dataset.themeSet);
-  else if (t.dataset.copy) copy(aviso(DEPS.find(d => d.sig === t.dataset.copy)), "Aviso copiado: pégalo en el correo o WhatsApp");
-  else if (t.closest("thead")){ const k = t.dataset.k; ui.sort = {k, dir:ui.sort.k === k ? -ui.sort.dir : 1}; renderTable(); }
-  else if (t.dataset.dep && !t.closest("#sugg")) openDrawer(t.dataset.dep);
-  else if (t.dataset.dep) pick(t.dataset.dep);
-  else if (t.dataset.bucket){ ui.bucket = ui.bucket === t.dataset.bucket ? "" : t.dataset.bucket; applyBucket(); $("#mosaic").scrollIntoView({behavior:"smooth", block:"center"}); }
-  else if (t.dataset.mg){ ui.mapGroup = t.dataset.mg; applyMapGroup(); }
-  else if (t.dataset.pg){ ui.pGroup = t.dataset.pg; renderPend(); }
-  else if (t.dataset.p){ ui.pFilter = t.dataset.p; renderPend(); }
-  else if (t.dataset.v){ ui.status = t.dataset.v; renderTable(); }
-  else if (t.dataset.rm){ if (t.dataset.rm === "status") ui.status = "all"; if (t.dataset.rm === "dep") ui.dep = ""; if (t.dataset.rm === "q"){ ui.q = ""; $("#q").value = ""; } renderTable(); }
-  else if (t.hasAttribute("data-clear")){ Object.assign(ui, {status:"all", dep:"", q:""}); $("#q").value = ""; renderTable(); }
-});
-
-/* ---------- tema ---------- */
-function setTheme(t, persist = true){
-  if (t !== "light" && t !== "dark") return;
-  document.documentElement.dataset.theme = t;
-  $$("[data-theme-set]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themeSet === t));
-  if (persist) try { localStorage.setItem("archivo-theme", t); } catch(e){}
-  document.dispatchEvent(new Event("archivo:themechange"));
-}
-setTheme(document.documentElement.dataset.theme, false);
-matchMedia("(prefers-color-scheme:dark)").addEventListener("change", e => {
-  let saved;
-  try { saved = localStorage.getItem("archivo-theme"); } catch(err){}
-  if (saved !== "light" && saved !== "dark") setTheme(e.matches ? "dark" : "light", false);
-});
-
-/* ---------- fondo de constelación ---------- */
-(() => {
-  const cv = $("#bgfx"), cx = cv.getContext("2d");
-  if (!cx) return;
-  const reduced = matchMedia("(prefers-reduced-motion:reduce)");
-  const TAU = Math.PI * 2, range = 140, interval = 1000 / 30;
-  let Wd = 0, H = 0, P = [], palette, frame = 0, resized = 0, last = 0;
-
-  function readPalette(){
-    const style = getComputedStyle(document.documentElement);
-    const value = name => style.getPropertyValue("--fx-" + name).trim();
-    const colors = ["base", "gold", "sky", "orange", "red"].map(value);
-    const glow = +value("glow");
-    // Pequeños halos precalculados: no se crean gradientes ni sombras por fotograma.
-    const halos = colors.map(color => {
-      const sprite = document.createElement("canvas"); sprite.width = sprite.height = 48;
-      const ctx = sprite.getContext("2d"), gradient = ctx.createRadialGradient(24, 24, 0, 24, 24, 24);
-      gradient.addColorStop(0, `rgba(${color},${glow})`);
-      gradient.addColorStop(.35, `rgba(${color},${glow * .4})`);
-      gradient.addColorStop(1, `rgba(${color},0)`);
-      ctx.fillStyle = gradient; ctx.fillRect(0, 0, 48, 48);
-      return sprite;
-    });
-    palette = {colors, halos, line:+value("line"), point:+value("point"), accent:+value("accent")};
-  }
-  function draw(step = 0){
-    cx.clearRect(0, 0, Wd, H);
-    for (const p of P){
-      p.x += p.vx * step; p.y += p.vy * step;
-      if (p.x < 0 || p.x > Wd){ p.x = Math.max(0, Math.min(Wd, p.x)); p.vx *= -1; }
-      if (p.y < 0 || p.y > H){ p.y = Math.max(0, Math.min(H, p.y)); p.vy *= -1; }
-    }
-    cx.lineWidth = .7;
-    for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++){
-      const a = P[i], b = P[j], dx = a.x - b.x, dy = a.y - b.y, squared = dx * dx + dy * dy;
-      if (squared >= range * range) continue;
-      cx.strokeStyle = `rgba(${palette.colors[0]},${(1 - Math.sqrt(squared) / range) * palette.line})`;
-      cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.stroke();
-    }
-    for (const p of P){
-      if (p.highlight) cx.drawImage(palette.halos[p.color], p.x - 15, p.y - 15, 30, 30);
-      cx.fillStyle = `rgba(${palette.colors[p.color]},${p.color ? palette.accent : palette.point})`;
-      cx.beginPath(); cx.arc(p.x, p.y, p.radius, 0, TAU); cx.fill();
-    }
-  }
-  function stop(){ cancelAnimationFrame(frame); frame = 0; last = 0; }
-  function loop(now){
-    frame = 0;
-    if (document.hidden || reduced.matches){ last = 0; return; }
-    if (!last || now - last >= interval){
-      draw(last ? Math.min((now - last) / (1000 / 60), 3) : 1); last = now;
-    }
-    frame = requestAnimationFrame(loop);
-  }
-  function start(){ if (!frame && !document.hidden && !reduced.matches) frame = requestAnimationFrame(loop); }
-  function init(){
-    stop(); Wd = innerWidth; H = innerHeight;
-    const dpr = Math.min(devicePixelRatio || 1, 2);
-    cv.width = Math.round(Wd * dpr); cv.height = Math.round(H * dpr);
-    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const count = Math.min(40, Math.max(12, Wd / 32 | 0)), accents = Math.max(2, count * .12 | 0);
-    P = Array.from({length:count}, (_, i) => {
-      const color = i < accents ? i % 4 + 1 : 0, highlight = color || i % 13 === 0;
-      return {x:Math.random() * Wd, y:Math.random() * H, vx:(Math.random() - .5) * .16,
-        vy:(Math.random() - .5) * .16, color, highlight, radius:highlight ? 2 + Math.random() * .5 : 1.2 + Math.random() * .35};
-    });
-    readPalette(); draw(); start();
-  }
-  init();
-  addEventListener("resize", () => {
-    if (!resized) resized = requestAnimationFrame(() => { resized = 0; init(); });
-  });
-  document.addEventListener("archivo:themechange", () => { readPalette(); draw(); });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); else start(); });
-  reduced.addEventListener("change", () => { stop(); draw(); start(); });
-})();
-
-/* ---------- carga ---------- */
-function renderAll(){
-  renderHero(); renderKPIs(); renderGroups(); renderCols(); renderTop(); renderMap(); renderMosaic(); renderPend(); renderDepSel(); renderTable();
-  if (firstPaint){ ["#grpBox", "#cols", "#topPend", "#map"].forEach(s => io.observe($(s))); animateKPIs(); firstPaint = false; }
-  else { grow(); flyDots(); }
-}
-function setSync(s, t){ $("#sync").className = "sync " + s; $("#syncText").textContent = t; }
-function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 3500); }
-const hhmm = () => new Date().toLocaleTimeString("es-PE", {hour:"2-digit", minute:"2-digit"});
-async function load(manual = false){
-  if (!SHEET_CSV_URL){ if (!DATA.length){ build(demoData()); renderAll(); } setSync("demo", "Datos de ejemplo"); if (manual) toast("Configura SHEET_CSV_URL para leer tu hoja de Google."); return; }
-  setSync("loading", "Consultando…");
-  try {
-    const res = await fetch(SHEET_CSV_URL + (SHEET_CSV_URL.includes("?") ? "&" : "?") + "t=" + Date.now(), {cache:"no-store"});
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const text = await res.text(), hash = text.length + ":" + [...text].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 0);
-    if (hash !== lastHash){
-      const prev = new Map(DATA.map(d => [d.sigla + "|" + d.depSig, d.estado]));
-      build(rowsToData(parseCSV(text)));
-      const ch = lastHash ? DATA.filter(d => prev.has(d.sigla + "|" + d.depSig) && prev.get(d.sigla + "|" + d.depSig) !== d.estado).length : 0;
-      renderAll(); if (lastHash) toast(ch ? `Se actualizaron ${ch} ${plural(ch, "sección", "secciones")}` : "La hoja cambió; datos al día"); lastHash = hash;
-    } else if (manual) toast("Sin cambios desde la última consulta");
-    setSync("", "Actualizado " + hhmm());
-  } catch (err){ console.error(err); setSync("error", DATA.length ? "Sin conexión · " + hhmm() : "No se pudo leer la hoja"); if (manual || !DATA.length) toast("No se pudo leer la hoja: " + err.message); }
-}
-$("#refreshBtn").onclick = () => load(true);
-load().then(() => { const h = location.hash.slice(1); setTab(["ind","pend","sec"].includes(h) ? h : "ind"); });
-if (SHEET_CSV_URL) setInterval(() => { if (!document.hidden) load(); }, REFRESH_MS);
-</script>
 </body>
 </html>
