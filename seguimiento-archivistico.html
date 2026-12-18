@@ -312,18 +312,24 @@ footer.src{color:var(--ink-3);font-size:12.5px;padding:10px 0 34px;position:rela
 #dataDetails{margin-top:8px}#dataDetails summary{cursor:pointer;color:var(--ink-2)}#dataDetails p{margin-top:6px}#validationList{padding-left:22px;max-height:180px;overflow:auto;overflow-wrap:anywhere}
 /* =================== CONTACTO PCDA =================== */
 .contact-widget{position:fixed;right:22px;bottom:22px;z-index:48;max-width:calc(100vw - 28px)}
-.contact-widget summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:9px;border-radius:999px;background:#137a50;color:#fff;font-weight:600;font-size:13px;padding:12px 17px;box-shadow:0 8px 26px rgba(9,71,49,.28)}
+.contact-widget summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;border-radius:999px;background:#117a4d;color:#fff;font-weight:700;font-size:14px;padding:14px 19px;border:2px solid #f6c343;box-shadow:0 8px 28px rgba(12,92,62,.32),0 0 0 4px rgba(246,195,67,.14);transition:transform .2s,box-shadow .2s,background .2s}
 .contact-widget summary::-webkit-details-marker{display:none}
-.contact-widget summary:hover{background:#0c6541}
-.contact-widget summary:focus-visible{outline:3px solid var(--gold)}
-.contact-widget .contact-panel{position:absolute;bottom:calc(100% + 12px);right:0;width:min(350px,calc(100vw - 28px));background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:20px}
-.contact-panel h3{font-size:16px;line-height:1.3;margin-bottom:8px}
+.contact-widget summary:hover{background:#09633d;transform:translateY(-2px);box-shadow:0 12px 34px rgba(12,92,62,.36),0 0 0 5px rgba(246,195,67,.2)}
+.contact-widget summary:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.contact-widget summary svg{flex:none}
+.contact-widget .contact-panel{position:absolute;bottom:calc(100% + 12px);right:0;width:min(365px,calc(100vw - 28px));background:var(--card);color:var(--ink);border:1px solid var(--line);border-top:4px solid #f6c343;border-radius:20px;box-shadow:0 18px 48px rgba(12,31,58,.22);padding:20px}
+.contact-panel .contact-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:8px}
+.contact-panel h3{font-size:16px;line-height:1.3;flex:1;min-width:0}
+.contact-panel .contact-close{border:0;background:var(--bg-2);color:var(--ink-2);width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:21px;line-height:1;margin:-7px -6px 0 0}
+.contact-panel .contact-close:hover{background:var(--line);color:var(--ink)}
+.contact-panel .contact-close:focus-visible{outline:3px solid var(--gold)}
 .contact-panel p{font-size:13px;color:var(--ink-2);margin-bottom:12px}
-.contact-panel .contact-number{display:block;font-weight:700;margin-bottom:12px}
-.contact-panel .contact-action{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;border-radius:999px;padding:11px 14px;background:#137a50;color:#fff;font-weight:600;font-size:13px}
-.contact-panel .contact-action:hover{background:#0c6541}
+.contact-panel .contact-number{display:block;font-weight:800;font-size:17px;color:var(--ink);margin-bottom:12px}
+.contact-panel .contact-action{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;border-radius:999px;padding:12px 14px;background:#117a4d;color:#fff;font-weight:700;font-size:13px;text-align:center}
+.contact-panel .contact-action:hover{background:#09633d}
 .contact-panel .contact-action:focus-visible{outline:3px solid var(--gold)}
-@media(max-width:640px){.contact-widget{right:14px;bottom:14px}.contact-widget summary{padding:11px 14px;font-size:12.5px}}
+@media(max-width:640px){.contact-widget{right:14px;bottom:14px}.contact-widget summary{padding:12px 15px;font-size:13px}.contact-panel{max-height:calc(100dvh - 110px);overflow-y:auto}}
+@media(prefers-reduced-motion:reduce){.contact-widget summary{transition:none}}
 @media print{.contact-widget{display:none!important}}
 
 /* =================== RESPONSIVE =================== */
@@ -514,10 +520,13 @@ footer.src{color:var(--ink-3);font-size:12.5px;padding:10px 0 34px;position:rela
 <details class="contact-widget" id="contactWidget">
   <summary aria-label="Abrir información de contacto para apoyo con el registro">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/></svg>
-    ¿Necesitas ayuda?
+    ¿Tienes registros pendientes? ¡Te ayudamos!
   </summary>
   <div class="contact-panel">
-    <h3>¿Tu oficina tiene series documentales pendientes?</h3>
+    <div class="contact-head">
+      <h3>¿Tu oficina tiene series documentales pendientes?</h3>
+      <button type="button" class="contact-close" id="contactClose" aria-label="Cerrar contacto" title="Cerrar">×</button>
+    </div>
     <p>Si necesitas orientación para completar el registro del PCDA, contáctanos por WhatsApp.</p>
     <span class="contact-number">+51 921 640 114</span>
     <a class="contact-action" href="https://wa.me/51921640114?text=Hola%2C%20necesito%20orientaci%C3%B3n%20para%20completar%20el%20registro%20de%20series%20documentales%20del%20PCDA%20de%20mi%20oficina." target="_blank" rel="noopener noreferrer">Contactar por WhatsApp <span aria-hidden="true">↗</span></a>
