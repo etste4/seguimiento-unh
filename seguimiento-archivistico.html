@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control de Documentación Archivística · UNH</title>
+<script>
+// Resolver el tema antes del primer pintado, sin guardar una preferencia implícita.
+(() => {
+  let saved;
+  try { saved = localStorage.getItem("archivo-theme"); } catch(e){}
+  document.documentElement.dataset.theme = saved === "light" || saved === "dark"
+    ? saved : matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light";
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* =================== TEMA =================== */
+:root{
+  color-scheme:light;
+  --primary:#1f4e96; --primary-2:#2f6bd0; --gold:#f6c343;
+  --si:#22a06b; --pr:#f0a020; --no:#e5484d; --lo:#f97316;
+  --si-soft:#e4f6ed; --pr-soft:#fff2dc; --no-soft:#fde8e9;
+  --si-ink:#13784c; --pr-ink:#9a5d00; --no-ink:#b42328;
+  --bg:#f5f8fd; --bg-2:#eaf0f9; --card:#fff; --line:#e3e9f3; --line-2:#eef2f8;
+  --ink:#121a2c; --ink-2:#4d5b75; --ink-3:#8590a6;
+  --glass:rgba(255,255,255,.78);
+  --shadow:0 10px 36px -14px rgba(31,78,150,.22); --shadow-sm:0 4px 14px -6px rgba(31,78,150,.2);
+  --r:24px;
+  --fx-base:31,78,150; --fx-gold:183,143,49; --fx-sky:88,151,211;
+  --fx-orange:211,145,102; --fx-red:202,119,130;
+  --fx-line:.075; --fx-point:.23; --fx-accent:.43; --fx-glow:.12;
+}
+[data-theme="dark"]{
+  color-scheme:dark;
+  --primary:#7ea8ff; --primary-2:#a9c4ff;
+  --si-soft:rgba(34,160,107,.16); --pr-soft:rgba(240,160,32,.16); --no-soft:rgba(229,72,77,.16);
+  --si-ink:#5ad49b; --pr-ink:#ffc266; --no-ink:#ff8a8e;
+  --bg:#0b1120; --bg-2:#1b2943; --card:#141f34; --line:#304260; --line-2:#25344e;
+  --ink:#eef3ff; --ink-2:#bac7df; --ink-3:#99aac8; --glass:rgba(11,17,32,.90);
+  --shadow:0 10px 36px -14px rgba(0,0,0,.6); --shadow-sm:0 4px 14px -6px rgba(0,0,0,.5);
+  --fx-base:126,168,255; --fx-gold:246,195,100; --fx-sky:151,204,250;
+  --fx-orange:239,174,130; --fx-red:236,149,161;
+  --fx-line:.14; --fx-point:.42; --fx-accent:.67; --fx-glow:.22;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{font-family:'Poppins',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s;min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 28px;position:relative;z-index:1}
+#bgfx{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+
+/* =================== ENCABEZADO =================== */
+.head{position:sticky;top:0;z-index:40;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.head .wrap{display:flex;align-items:center;gap:16px;height:70px}
+.logo{display:flex;align-items:center;gap:12px;min-width:0;margin-right:auto}
+.logo .mark{width:42px;height:42px;border-radius:14px;background:var(--gold);display:grid;place-items:center;color:#1b2a4a;flex:0 0 auto;box-shadow:0 6px 16px -6px rgba(246,195,67,.8)}
+.logo b{display:block;font-weight:700;font-size:15px;line-height:1.2}
+.logo small{display:block;font-size:12px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.theme{display:flex;background:var(--bg-2);border-radius:999px;padding:4px}
+.theme button{border:0;background:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2)}
+.theme button[aria-pressed="true"]{background:var(--card);color:var(--primary);box-shadow:var(--shadow-sm)}
+.sync{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 5px 5px 14px;font-size:12.5px;color:var(--ink-2)}
+.sync .dot{width:8px;height:8px;border-radius:50%;background:var(--si);box-shadow:0 0 0 4px var(--si-soft)}
+.sync.demo .dot{background:var(--primary-2);box-shadow:0 0 0 4px rgba(47,107,208,.18)}
+.sync.loading .dot{background:var(--gold);animation:pulse 1s infinite}
+.sync.error .dot{background:var(--no)}
+@keyframes pulse{50%{opacity:.3}}
+.sync button{border:0;background:var(--primary);color:#fff;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;transition:transform .4s}
+[data-theme="dark"] .sync button{color:#0b1120}
+.sync button:hover{transform:rotate(180deg)}
+
+/* =================== HÉROE: BUSCA TU OFICINA =================== */
+.hero{padding:42px 0 26px;display:grid;grid-template-columns:1.35fr .65fr;gap:36px;align-items:center}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--primary)}
+.kicker::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px rgba(246,195,67,.3)}
+.hero h1{font-size:clamp(28px,3.6vw,46px);font-weight:800;letter-spacing:-.03em;line-height:1.08;margin:10px 0 10px}
+.hero h1 span{color:var(--primary)}
+.hero p.sub{color:var(--ink-2);max-width:600px}
+.finder{position:relative;margin-top:22px;max-width:640px}
+.finder input{width:100%;border:2px solid var(--line);background:var(--card);border-radius:999px;padding:18px 150px 18px 56px;font-size:16px;box-shadow:var(--shadow);transition:border-color .2s,box-shadow .2s}
+.finder input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 6px rgba(47,107,208,.13),var(--shadow)}
+.finder .ico{position:absolute;left:22px;top:50%;transform:translateY(-50%);color:var(--primary)}
+.finder .go{position:absolute;right:7px;top:7px;bottom:7px;border:0;border-radius:999px;background:var(--primary);color:#fff;padding:0 22px;font-weight:600;font-size:14px}
+[data-theme="dark"] .finder .go{color:#0b1120}
+.sugg{position:absolute;left:0;right:0;top:calc(100% + 8px);background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:8px;z-index:30;max-height:380px;overflow:auto}
+.sugg button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;width:100%;padding:8px 10px;border-radius:14px}
+.sugg button:hover,.sugg button.act{background:var(--bg-2)}
+.sugg .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:700}
+.sugg b{display:block;font-size:14px;font-weight:600;line-height:1.25}
+.sugg small{font-size:12px;color:var(--ink-3)}
+.sugg .pc{font-weight:700;font-size:13px}
+.sugg .none{padding:14px;color:var(--ink-2);font-size:14px}
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;font-size:13px;color:var(--ink-3);align-items:center}
+.quick button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:500;color:var(--ink-2)}
+.quick button:hover{border-color:var(--no);color:var(--no-ink)}
+
+.heroring{justify-self:center;position:relative;width:min(100%,290px);aspect-ratio:1}
+.heroring svg{width:100%;height:100%;overflow:visible}
+.orbit{transform-box:view-box;transform-origin:center;animation:spin 40s linear infinite}
+.orbit.r{animation-duration:60s;animation-direction:reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.heroring .c{position:absolute;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none}
+.heroring .c b{display:block;font-size:52px;font-weight:800;letter-spacing:-.04em;line-height:1}
+.heroring .c span{font-size:12.5px;color:var(--ink-2);font-weight:500}
+
+/* =================== PESTAÑAS =================== */
+.tabs-bar{position:sticky;top:70px;z-index:35;padding:10px 0;background:linear-gradient(var(--bg) 70%,transparent)}
+.tabs{display:inline-flex;gap:4px;background:var(--card);border:1px solid var(--line);padding:5px;border-radius:999px;box-shadow:var(--shadow-sm);position:relative;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.tabs button{border:0;background:none;padding:9px 18px;border-radius:999px;font-size:14px;font-weight:500;color:var(--ink-2);display:flex;align-items:center;gap:8px;white-space:nowrap;position:relative;z-index:1;transition:color .25s}
+.tabs button[aria-selected="true"]{color:#fff}
+[data-theme="dark"] .tabs button[aria-selected="true"]{color:#0b1120}
+.tabs .cnt{font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;background:var(--no-soft);color:var(--no-ink)}
+.tabs button[aria-selected="true"] .cnt{background:rgba(255,255,255,.22);color:inherit}
+.tabs .pill{position:absolute;top:5px;bottom:5px;border-radius:999px;background:var(--primary);transition:left .35s cubic-bezier(.6,.05,.2,1),width .35s cubic-bezier(.6,.05,.2,1)}
+.view{padding:16px 0 40px;animation:fade .45s ease}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}}
+
+/* =================== TARJETAS =================== */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:22px;min-width:0}
+.card h3{font-size:16px;font-weight:700;letter-spacing:-.01em}
+.card .hint{font-size:12.5px;color:var(--ink-3);margin-top:2px}
+.ch-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:16px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:18px}
+.s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}
+
+/* KPI */
+.kpi{display:flex;gap:16px;align-items:center;position:relative;overflow:hidden}
+.kpi .ic{width:52px;height:52px;border-radius:18px;display:grid;place-items:center;flex:0 0 auto}
+.kpi b{display:block;font-size:32px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
+.kpi .lb{font-size:13px;font-weight:600}
+.kpi small{display:block;font-size:12px;color:var(--ink-3)}
+.kpi::after{content:"";position:absolute;right:-30px;bottom:-30px;width:100px;height:100px;border-radius:50%;background:currentColor;opacity:.05}
+
+/* barras */
+.bar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--line-2);gap:2px}
+.bar i{display:block;height:100%;width:0;transition:width 1s cubic-bezier(.2,.7,.2,1)}
+.bar .s{background:var(--si)}.bar .p{background:var(--pr)}.bar .n{background:var(--no)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:50%}
+
+/* por grupo */
+.grp{display:grid;grid-template-columns:62px 1fr;gap:16px;align-items:center;padding:12px 0;border-bottom:1px dashed var(--line)}
+.grp:last-child{border-bottom:0}
+.grp b{font-size:14px;font-weight:600}
+.grp small{display:block;font-size:12px;color:var(--ink-3);margin:2px 0 8px}
+.mring text{font-weight:700;fill:var(--ink)}
+.mring .arc{transition:stroke-dasharray 1.2s cubic-bezier(.2,.7,.2,1)}
+
+/* columnas por nivel */
+.cols{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;align-items:end;height:230px;padding-top:24px}
+.colb{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:8px;border-radius:16px;padding:6px 4px;transition:background .2s}
+.colb:hover,.colb[aria-pressed="true"]{background:var(--bg-2)}
+.colb .v{font-weight:800;font-size:22px;line-height:1}
+.colb .col{width:min(70%,74px);border-radius:16px 16px 8px 8px;height:0;transition:height 1s cubic-bezier(.2,.7,.2,1)}
+.colb .l{font-size:12.5px;font-weight:600;text-align:center;line-height:1.25}
+.colb .l small{display:block;font-weight:400;color:var(--ink-3);font-size:11.5px}
+
+/* top pendientes */
+.hb{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:64px 1fr 34px;gap:12px;align-items:center;width:100%;padding:7px 8px;border-radius:14px}
+.hb:hover{background:var(--bg-2)}
+.hb .sg{font-size:12.5px;font-weight:700;color:var(--primary)}
+.hb .tr{height:22px;background:var(--line-2);border-radius:999px;overflow:hidden;display:flex}
+.hb .tr i{display:block;height:100%;width:0;transition:width 1s cubic-bezier(.2,.7,.2,1)}
+.hb .v{font-weight:700;text-align:right;font-size:14px}
+
+/* mapa radial */
+.mapbox{display:grid;place-items:center}
+#map{width:100%;max-width:560px;aspect-ratio:1;overflow:visible}
+#map .guide{fill:none;stroke:var(--line);stroke-dasharray:3 6}
+#map .glabel{font-size:12px;fill:var(--ink-3);font-weight:500}
+#map .sector{font-size:14px;font-weight:600;fill:var(--ink-2)}
+#map .spoke{stroke:var(--line);stroke-width:1;transition:opacity .3s}
+#map .dot{cursor:pointer;transition:transform 1s cubic-bezier(.2,.8,.2,1),opacity .3s}
+#map .dot circle{stroke:var(--card);stroke-width:3}
+#map .dot:hover circle{stroke:var(--gold);stroke-width:4}
+#map .dot text{font-size:12.5px;font-weight:600;fill:var(--ink);pointer-events:none}
+#map.dim .dot.off,#map.dim .spoke.off{opacity:.12}
+.hub-t{font-weight:800;fill:#fff;font-size:44px}
+.hub-s{fill:#d6e3ff;font-size:12.5px;font-weight:600;letter-spacing:.12em}
+
+/* mosaico */
+.mosaic{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.tile{all:unset;box-sizing:border-box;cursor:pointer;border-radius:18px;padding:12px;min-height:88px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;position:relative;overflow:hidden;transition:transform .2s,opacity .3s,box-shadow .2s}
+.tile:hover{transform:translateY(-3px) scale(1.03);box-shadow:var(--shadow)}
+.tile b{font-size:13px;font-weight:700;letter-spacing:.02em}
+.tile .p{font-size:22px;font-weight:800;line-height:1}
+.tile small{font-size:11px;opacity:.9}
+.tile::after{content:"";position:absolute;right:-18px;top:-18px;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.14)}
+.mosaic.dim .tile.off{opacity:.15;transform:scale(.96)}
+
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:500;color:var(--ink-2);transition:all .2s}
+.chip:hover{border-color:var(--primary);color:var(--primary)}
+.chip[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff}
+[data-theme="dark"] .chip[aria-pressed="true"]{color:#0b1120}
+.chip .n{opacity:.6;margin-left:4px}
+
+/* =================== PENDIENTES =================== */
+.pend-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.pend-top h2{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.pend-top p{color:var(--ink-2);font-size:14px}
+.btn{border:0;border-radius:999px;padding:11px 20px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:8px;transition:transform .2s,box-shadow .2s,background .2s}
+.btn:hover{transform:translateY(-2px)}
+.btn.main{background:var(--primary);color:#fff;box-shadow:0 12px 26px -12px var(--primary)}
+[data-theme="dark"] .btn.main{color:#0b1120}
+.btn.alt{background:var(--card);border:1.5px solid var(--line)}
+.btn.alt:hover{border-color:var(--primary);color:var(--primary)}
+.btn.sm{padding:7px 14px;font-size:13px}
+.pbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.minisearch{position:relative;flex:1 1 240px;max-width:360px}
+.minisearch input{width:100%;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:9px 14px 9px 38px;font-size:14px}
+.minisearch input:focus{outline:none;border-color:var(--primary)}
+.minisearch svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--ink-3)}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px;align-items:start}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:12px;border-top:5px solid var(--no)}
+.pcard.prog{border-top-color:var(--pr)}
+.pcard header{display:flex;gap:12px;align-items:center}
+.pcard .av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:10.5px;flex:0 0 auto}
+.pcard h4{font-size:15px;font-weight:600;line-height:1.25}
+.pcard header small{font-size:12px;color:var(--ink-3)}
+.pcard .big{margin-left:auto;text-align:right;flex:0 0 auto}
+.pcard .big b{display:block;font-size:24px;font-weight:800;line-height:1;color:var(--no-ink)}
+.pcard.prog .big b{color:var(--pr-ink)}
+.pcard .big small{font-size:11px;color:var(--ink-3)}
+.pitems{display:flex;flex-direction:column;gap:6px}
+.pitem{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:13.5px;padding:7px 12px;border-radius:12px;background:var(--bg)}
+.pitem span b{color:var(--primary);font-weight:600;font-size:12px;margin-right:6px}
+.pcard footer{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:600;white-space:nowrap}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.badge.si{background:var(--si-soft);color:var(--si-ink)}.badge.proceso{background:var(--pr-soft);color:var(--pr-ink)}.badge.no{background:var(--no-soft);color:var(--no-ink)}.badge.na{background:var(--bg-2);color:var(--ink-3)}
+.allgood{text-align:center;padding:60px 20px;color:var(--si-ink);font-weight:600;font-size:18px}
+
+/* =================== TABLA =================== */
+.tbl{padding:0;overflow:hidden}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}
+.seg{display:inline-flex;background:var(--bg-2);border-radius:999px;padding:4px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:6px 14px;border-radius:999px;font-size:13px;font-weight:500;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--primary);box-shadow:var(--shadow-sm);font-weight:600}
+.sel{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:500;max-width:260px}
+.actf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 18px;font-size:12.5px;color:var(--ink-2);border-bottom:1px solid var(--line)}
+.fchip{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--bg-2);color:var(--primary);border-radius:999px;padding:4px 6px 4px 12px;font-size:12.5px;font-weight:600}
+.fchip i{font-style:normal;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:var(--card);font-size:10px}
+.link{border:0;background:none;color:var(--primary);font-weight:600;font-size:12.5px;text-decoration:underline;text-underline-offset:3px}
+.tscroll{max-height:620px;overflow:auto}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+thead th{position:sticky;top:0;background:var(--card);z-index:1;text-align:left;padding:0;border-bottom:1px solid var(--line)}
+thead th button{all:unset;cursor:pointer;display:flex;gap:6px;align-items:center;padding:12px 18px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
+thead th .ar{opacity:.3;font-size:9px}
+thead th[aria-sort] .ar{opacity:1;color:var(--primary)}
+tbody td{padding:12px 18px;border-bottom:1px solid var(--line-2)}
+tbody tr:hover{background:var(--bg)}
+td.n{color:var(--ink-3);width:56px}
+td .sg{display:block;font-size:12px;font-weight:600;color:var(--primary)}
+td .nm{font-weight:500}
+.dchip{border:0;background:var(--bg-2);border-radius:999px;padding:4px 12px;font-size:12.5px;color:var(--ink-2);text-align:left}
+.dchip b{color:var(--primary);font-weight:600;margin-right:4px}
+.dchip:hover{background:var(--primary);color:#fff}.dchip:hover b{color:#fff}
+.self{font-size:12.5px;color:var(--ink-3)}
+.tfoot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 18px;font-size:12.5px;color:var(--ink-2);border-top:1px solid var(--line)}
+.empty{padding:50px 16px;text-align:center;color:var(--ink-2)}
+
+/* =================== FICHA DE OFICINA =================== */
+.veil{position:fixed;inset:0;background:rgba(10,18,36,.38);backdrop-filter:blur(3px);z-index:50;opacity:0;pointer-events:none;transition:opacity .3s}
+.veil.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:12px;right:12px;bottom:12px;width:min(460px,calc(100vw - 24px));background:var(--card);border-radius:30px;z-index:51;box-shadow:0 30px 80px -20px rgba(0,0,0,.4);transform:translateX(calc(100% + 30px));transition:transform .45s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;overflow:hidden}
+.drawer.on{transform:none}
+.dr-head{padding:24px 24px 16px;position:relative}
+.dr-head .x{position:absolute;right:18px;top:18px;width:38px;height:38px;border-radius:50%;border:0;background:var(--bg-2);display:grid;place-items:center}
+.dr-av{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:12.5px;margin-bottom:12px}
+.dr-head h3{font-size:20px;font-weight:700;line-height:1.2;padding-right:42px}
+.dr-head p{color:var(--ink-2);font-size:13px;margin:4px 0 12px}
+.verdict{border-radius:20px;padding:14px 16px;display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.verdict .vi{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;flex:0 0 auto}
+.verdict b{display:block;font-size:15px;line-height:1.3}
+.verdict small{font-size:12.5px;opacity:.85}
+.dr-list{flex:1;overflow-y:auto;padding:4px 18px 10px}
+.dr-sub{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);margin:12px 8px 6px}
+.dr-item{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 8px;border-bottom:1px dashed var(--line)}
+.dr-item b{display:block;font-size:12px;color:var(--primary);font-weight:600}
+.dr-item span{font-size:13.5px;font-weight:500}
+.dr-foot{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:8px}
+.dr-foot .btn{flex:1;justify-content:center}
+
+.tip{position:fixed;z-index:60;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px;box-shadow:var(--shadow);font-size:12.5px;min-width:190px;opacity:0;transition:opacity .15s}
+.tip.on{opacity:1}
+.tip b{display:block;font-size:13.5px}
+.tip .bar{margin:8px 0 4px;height:6px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);opacity:0;visibility:hidden;background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-size:13.5px;z-index:70;transition:all .3s;box-shadow:var(--shadow)}
+.toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+#heroWrap.open{z-index:38}
+footer.src{color:var(--ink-3);font-size:12.5px;padding:10px 0 34px;position:relative;z-index:1}
+
+/* Contraste del tema oscuro, sin alterar la disposición de los componentes. */
+[data-theme="dark"] input::placeholder{color:var(--ink-3);opacity:1}
+[data-theme="dark"] .finder input:hover,[data-theme="dark"] .minisearch input:hover,[data-theme="dark"] .sel:hover{border-color:#425b82}
+[data-theme="dark"] thead th{background:var(--bg-2)}
+[data-theme="dark"] .dchip:hover,[data-theme="dark"] .dchip:hover b{color:#0b1120}
+[data-theme="dark"] .tile,[data-theme="dark"] .sugg .av,[data-theme="dark"] .pcard .av,[data-theme="dark"] .dr-av,[data-theme="dark"] .verdict .vi{color:#0b1120}
+[data-theme="dark"] .tile small,[data-theme="dark"] .chip[aria-pressed="true"] .n{opacity:1}
+
+/* =================== RESPONSIVE =================== */
+@media (max-width:1000px){
+  .s3{grid-column:span 6}.s4,.s5,.s6,.s7,.s8{grid-column:span 12}
+  .hero{grid-template-columns:1fr}.heroring{display:none}
+}
+@media (max-width:640px){
+  .wrap{padding:0 14px}
+  .logo small,.sync span:not(.dot){display:none}
+  .s3{grid-column:span 12}
+  .finder input{padding:15px 16px 15px 50px;font-size:15px}
+  .finder .go{display:none}
+  .plist{grid-template-columns:minmax(0,1fr)}
+  .pcard,.pcard header>div:not(.big),.pitem>span:first-child{min-width:0}
+  .pcard h4,.pitem>span:first-child{overflow-wrap:anywhere}
+  .cols{height:200px;gap:6px}
+  thead{display:none}
+  table,tbody,tr,td{display:block;width:100%}
+  tbody tr{display:grid;grid-template-columns:1fr auto;gap:6px 10px;padding:12px 16px;border-bottom:1px solid var(--line-2)}
+  tbody td{padding:0;border:0}
+  td.n{display:none} td.c-dep{grid-column:1/-1} td.c-est{grid-column:2;grid-row:1}
+}
+@media print{
+  .head,.tabs-bar,.hero,#bgfx,.pbar,.pcard footer,footer.src,.view:not(#v-pend){display:none!important}
+  body{background:#fff}.pcard{box-shadow:none;break-inside:avoid}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="bgfx" aria-hidden="true"></canvas>
+
+<header class="head">
+  <div class="wrap">
+    <div class="logo">
+      <span class="mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg></span>
+      <span><b>Archivo UNH</b><small>Programa de Control de Documentación Archivística</small></span>
+    </div>
+    <div class="theme" role="group" aria-label="Tema">
+      <button data-theme-set="light" aria-pressed="true" title="Claro"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+      <button data-theme-set="dark" aria-pressed="false" title="Oscuro"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+    </div>
+    <div class="sync" id="sync" role="status" aria-live="polite">
+      <span class="dot"></span><span id="syncText">Cargando…</span>
+      <button id="refreshBtn" title="Actualizar datos" aria-label="Actualizar datos"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap" id="heroWrap">
+  <!-- ============ BUSCA TU OFICINA ============ -->
+  <section class="hero">
+    <div>
+      <div class="kicker">Universidad Nacional de Huancavelica</div>
+      <h1>¿Tu oficina ya registró <span>su documentación?</span></h1>
+      <p class="sub">Escribe el nombre o la sigla de tu oficina y revisa al instante qué secciones te faltan registrar.</p>
+      <div class="finder" role="combobox" aria-expanded="false" aria-haspopup="listbox" id="finderBox">
+        <svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="finder" type="search" placeholder="Ej.: Recursos Humanos, OTI, Facultad de…" autocomplete="off" aria-label="Buscar tu oficina" aria-controls="sugg">
+        <button class="go" id="finderGo" type="button">Consultar</button>
+        <div class="sugg" id="sugg" role="listbox" hidden></div>
+      </div>
+      <div class="quick" id="quick"></div>
+    </div>
+    <div class="heroring" aria-hidden="true">
+      <svg viewBox="0 0 300 300">
+        <g class="orbit"><circle cx="150" cy="150" r="144" fill="none" stroke="var(--line)" stroke-dasharray="2 7"/><circle cx="150" cy="6" r="5" fill="var(--gold)"/></g>
+        <g class="orbit r"><circle cx="150" cy="150" r="128" fill="none" stroke="var(--line)"/><circle cx="22" cy="150" r="4" fill="var(--si)"/><circle cx="278" cy="150" r="4" fill="var(--no)"/></g>
+        <circle cx="150" cy="150" r="100" fill="none" stroke="var(--line-2)" stroke-width="20"/>
+        <g id="heroSegs" transform="rotate(-90 150 150)"></g>
+      </svg>
+      <div class="c"><div><b class="num" id="heroPct">–</b><span>de secciones al día</span></div></div>
+    </div>
+  </section>
+</div>
+
+<!-- ============ PESTAÑAS ============ -->
+<div class="tabs-bar">
+  <div class="wrap">
+    <div class="tabs" role="tablist" id="tabs">
+      <span class="pill" id="tabPill"></span>
+      <button role="tab" data-tab="ind" aria-selected="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Indicadores</button>
+      <button role="tab" data-tab="pend" aria-selected="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Oficinas con pendientes <span class="cnt num" id="pendCnt">0</span></button>
+      <button role="tab" data-tab="sec" aria-selected="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Todas las secciones</button>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <!-- ============ INDICADORES ============ -->
+  <section class="view" id="v-ind" role="tabpanel">
+    <div class="grid">
+      <div class="card kpi s3" style="color:var(--si)"><span class="ic" style="background:var(--si-soft)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg></span><div style="color:var(--ink)"><span class="lb">Cumplimiento general</span><b class="num" data-count id="kCump">0</b><small id="kCumpS"></small></div></div>
+      <div class="card kpi s3" style="color:var(--no)"><span class="ic" style="background:var(--no-soft)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 8v4m0 4h.01"/><circle cx="12" cy="12" r="9"/></svg></span><div style="color:var(--ink)"><span class="lb">Secciones por registrar</span><b class="num" data-count id="kPend">0</b><small id="kPendS"></small></div></div>
+      <div class="card kpi s3" style="color:var(--primary)"><span class="ic" style="background:var(--bg-2)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg></span><div style="color:var(--ink)"><span class="lb">Oficinas al 100 %</span><b class="num" data-count id="kFull">0</b><small id="kFullS"></small></div></div>
+      <div class="card kpi s3" style="color:var(--pr)"><span class="ic" style="background:var(--pr-soft)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4m0 4h.01"/></svg></span><div style="color:var(--ink)"><span class="lb">Oficinas sin avance</span><b class="num" data-count id="kZero">0</b><small id="kZeroS"></small></div></div>
+
+      <div class="card s5">
+        <div class="ch-head"><div><h3>Cumplimiento por tipo de oficina</h3><p class="hint">% de secciones al día en cada grupo</p></div></div>
+        <div id="grpBox"></div>
+      </div>
+      <div class="card s7">
+        <div class="ch-head"><div><h3>Oficinas según su nivel de avance</h3><p class="hint">Toca una columna para resaltarlas en el mosaico</p></div></div>
+        <div class="cols" id="cols"></div>
+      </div>
+
+      <div class="card s7">
+        <div class="ch-head">
+          <div><h3>Mapa de avance</h3><p class="hint">Más cerca del centro = más avance. Tamaño = n.º de secciones.</p></div>
+          <div class="chips" id="mapChips"></div>
+        </div>
+        <div class="mapbox"><svg id="map" viewBox="0 0 860 860" role="img" aria-label="Mapa radial de avance por oficina"></svg></div>
+      </div>
+      <div class="card s5">
+        <div class="ch-head"><div><h3>Oficinas con más pendientes</h3><p class="hint">Secciones sin registrar o en proceso</p></div></div>
+        <div class="legend" style="margin-bottom:10px"><span><i style="background:var(--no)"></i>No cumple</span><span><i style="background:var(--pr)"></i>En proceso</span></div>
+        <div id="topPend"></div>
+        <button class="btn alt sm" data-tab-go="pend" style="margin-top:14px">Ver todas las oficinas con pendientes →</button>
+      </div>
+
+      <div class="card s12">
+        <div class="ch-head">
+          <div><h3>Mosaico de oficinas</h3><p class="hint">Cada cuadro es una oficina, coloreada según su avance. Toca una para abrir su ficha.</p></div>
+          <div class="legend"><span><i style="background:var(--no)"></i>0 %</span><span><i style="background:var(--lo)"></i>1–49 %</span><span><i style="background:var(--pr)"></i>50–99 %</span><span><i style="background:var(--si)"></i>100 %</span></div>
+        </div>
+        <div class="mosaic" id="mosaic"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PENDIENTES ============ -->
+  <section class="view" id="v-pend" role="tabpanel" hidden>
+    <div class="pend-top">
+      <div><h2>Oficinas que deben completar su registro</h2><p id="pendSub"></p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn alt" id="copyAll"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Copiar lista</button>
+        <button class="btn main" onclick="window.print()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg>Imprimir / PDF</button>
+      </div>
+    </div>
+    <div class="pbar">
+      <div class="minisearch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="pq" type="search" placeholder="Filtrar oficinas…" aria-label="Filtrar oficinas"></div>
+      <div class="seg" id="pSeg"><button data-p="all" aria-pressed="true">Todas</button><button data-p="no">Con secciones en NO</button><button data-p="proceso">Solo en proceso</button></div>
+      <div class="chips" id="pGroups"></div>
+    </div>
+    <div class="plist" id="plist"></div>
+  </section>
+
+  <!-- ============ SECCIONES ============ -->
+  <section class="view" id="v-sec" role="tabpanel" hidden>
+    <div class="card tbl">
+      <div class="filters">
+        <div class="minisearch" style="max-width:none"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Buscar sección u oficina…" aria-label="Buscar" autocomplete="off"></div>
+        <div class="seg" id="statusSeg"><button data-v="all">Todas</button><button data-v="si">Cumple</button><button data-v="pend">Pendientes</button><button data-v="proceso">En proceso</button><button data-v="no">No cumple</button></div>
+        <select class="sel" id="depSel" aria-label="Oficina"></select>
+        <button class="btn alt sm" id="csvBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/></svg>CSV</button>
+      </div>
+      <div class="actf" id="actf" hidden></div>
+      <div class="tscroll">
+        <table>
+          <thead><tr>
+            <th><button data-k="i">N° <span class="ar">▲</span></button></th>
+            <th><button data-k="nombre">Sección <span class="ar">▲</span></button></th>
+            <th><button data-k="dep">Oficina <span class="ar">▲</span></button></th>
+            <th><button data-k="estado">Estado <span class="ar">▲</span></button></th>
+          </tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <div class="empty" id="empty" hidden><b>Nada por aquí.</b> Prueba otra búsqueda o <button class="link" data-clear>limpia los filtros</button>.</div>
+      </div>
+      <div class="tfoot"><span id="cnt" class="num"></span><span id="cntB" class="num"></span></div>
+    </div>
+  </section>
+</main>
+
+<footer class="src"><div class="wrap">Fuente: Google Sheets publicado. Se consulta cada 60 s; Google puede tardar unos minutos en publicar los cambios.</div></footer>
+
+<div class="veil" id="veil"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="drTitle">
+  <div class="dr-head">
+    <button class="x" id="drClose" aria-label="Cerrar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="dr-av" id="drAv"></div>
+    <h3 id="drTitle"></h3>
+    <p id="drSub"></p>
+    <div class="verdict" id="drVerdict"></div>
+    <div class="bar" id="drBar"><i class="s"></i><i class="p"></i><i class="n"></i></div>
+  </div>
+  <div class="dr-list" id="drList"></div>
+  <div class="dr-foot">
+    <button class="btn alt" id="drCopy"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Copiar aviso</button>
+    <button class="btn main" id="drGo">Ver en la tabla</button>
+  </div>
+</aside>
+<div class="tip" id="tip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* =========================================================
+   CONFIGURACIÓN
+   Pega la URL CSV de tu hoja publicada:
+   Archivo → Compartir → Publicar en la web → (hoja) → CSV
+   Vacía = datos de ejemplo.
+   ========================================================= */
+const SHEET_CSV_URL = "";
+const REFRESH_MS = 60000;
+const FIRMA = "Archivo Central – Universidad Nacional de Huancavelica";
+const COLS = {
+  sigla:["sigla","siglas","codigo"], nombre:["seccion","nombre","nombre de seccion","nombre seccion"],
+  dep:["dependencia","dependencias","unidad","organo","oficina"], estado:["estado","situacion","cumple"], grupo:["tipo","categoria","grupo"]
+};
+function inferGroup(name){
+  const n = norm(name);
+  if (n.includes("facultad")) return "Facultades";
+  if (/(academic|investigacion|posgrado|innovacion|admision|registro|biblioteca|calidad|idiomas|preuniversitario)/.test(n)) return "Académico";
+  return "Administración";
+}
+
+/* ---------- datos de ejemplo ---------- */
+function demoData(){
+  const D = [], add = (ds, dn, secs) => secs.forEach(([s,n,e]) => D.push({sigla:s, nombre:n, depSig:ds, depNom:dn, estado:e}));
+  add("ASUN","Asamblea Universitaria",[["ASUN","Asamblea Universitaria","si"]]);
+  add("COUN","Consejo Universitario",[["COUN","Consejo Universitario","si"]]);
+  add("THU","Tribunal de Honor Universitario",[["THU","Tribunal de Honor Universitario","si"]]);
+  add("DEUN","Defensoría Universitaria",[["DEUN","Defensoría Universitaria","proceso"]]);
+  add("COEL","Comité Electoral",[["COEL","Comité Electoral","si"]]);
+  add("RECT","Rectorado",[["RECT","Rectorado","si"],["OII","Oficina de Integridad Institucional","si"],["ORSU","Oficina de Responsabilidad Social Universitaria","no"],["UGA","Unidad de Gestión Ambiental","si"],["DPBS","Dirección de Producción de Bienes y Servicios","si"],["DPBS-CEIM","Centro de Impresiones","si"]]);
+  add("OTI","Oficina de Tecnologías de la Información",[["OTI","Oficina de Tecnologías de la Información","si"]]);
+  add("URH","Unidad de Recursos Humanos",[["URH","Unidad de Recursos Humanos","proceso"],["URH-ESC","Escalafón","no"],["URH-REM","Remuneraciones","no"],["URH-SEL","Selección de Personal","no"],["URH-BIE","Bienestar de Personal","no"]]);
+  add("DPSEC","Dirección de Planeamiento",[["DPSEC","Dirección de Planeamiento","no"],["DPSEC-PRE","Presupuesto","no"]]);
+  add("UCON","Unidad de Contabilidad",[["UCON","Unidad de Contabilidad","no"]]);
+  add("VRAC","Vicerrectorado Académico",[["VRAC","Vicerrectorado Académico","no"]]);
+  add("EPG","Escuela de Posgrado",[["EPG","Escuela de Posgrado","no"]]);
+  add("DGAC","Dirección de Gestión Académica",[["DGAC","Dirección de Gestión Académica","si"],["DGAC-REG","Registro Académico","si"],["DGAC-ADM","Admisión","proceso"],["DGAC-GRA","Grados y Títulos","proceso"],["DGAC-CUR","Currículo","no"]]);
+  add("FCI","Facultad de Ciencias de Ingeniería",[["FCI","Decanato","si"],["FCI-SA","Secretaría Académica","si"],["FCI-UI","Unidad de Investigación","si"],["FCI-UPG","Unidad de Posgrado","si"],["FCI-DA","Departamento Académico","si"],["FCI-EPC","Escuela Prof. de Ing. Civil","si"],["FCI-EPA","Escuela Prof. de Ing. Agroindustrial","proceso"],["FCI-EPM","Escuela Prof. de Ing. de Minas","proceso"],["FCI-LAB","Laboratorios","no"],["FCI-RSU","Responsabilidad Social","no"],["FCI-BIB","Biblioteca Especializada","no"]]);
+  add("SEGE","Secretaría General",[["SEGE","Secretaría General","si"],["SEGE-TD","Trámite Documentario","si"],["SEGE-AC","Archivo Central","si"],["SEGE-RES","Resoluciones","proceso"],["SEGE-FED","Fedatarios","proceso"]]);
+  add("DBU","Dirección de Bienestar Universitario",[["DBU","Dirección de Bienestar Universitario","si"],["DBU-SS","Servicio Social","si"],["DBU-CU","Comedor Universitario","si"],["DBU-DEP","Deportes","si"],["DBU-CUL","Cultura","si"],["DBU-PSI","Psicopedagogía","si"],["DBU-TOP","Tópico","no"],["DBU-TRA","Transporte","no"]]);
+  add("FDYCP","Facultad de Derecho y Ciencias Políticas",[["FDYCP","Decanato","si"],["FDYCP-SA","Secretaría Académica","si"],["FDYCP-UI","Unidad de Investigación","si"],["FDYCP-UPG","Unidad de Posgrado","si"],["FDYCP-DA","Departamento Académico","si"],["FDYCP-EPD","Escuela Prof. de Derecho","si"],["FDYCP-CON","Consultorio Jurídico","proceso"]]);
+  add("FCED","Facultad de Ciencias de la Educación",[["FCED","Decanato","si"],["FCED-SA","Secretaría Académica","si"],["FCED-UI","Unidad de Investigación","si"],["FCED-UPG","Unidad de Posgrado","si"],["FCED-DA","Departamento Académico","si"],["FCED-EP1","Escuela Prof. de Educación Inicial","si"],["FCED-EP2","Escuela Prof. de Educación Primaria","si"],["FCED-EP3","Escuela Prof. de Educación Secundaria","no"]]);
+  const gen = ["Dirección","Secretaría","Unidad de Investigación","Unidad de Posgrado","Departamento Académico","Escuela Profesional","Coordinación","Área Técnica"];
+  [["VRIN","Vicerrectorado de Investigación",5],["DGA","Dirección General de Administración",5],["UAB","Unidad de Abastecimiento",4],["UTES","Unidad de Tesorería",3],["UPAT","Unidad de Patrimonio",3],["OAJ","Oficina de Asesoría Jurídica",2],["OCI","Órgano de Control Institucional",2],["OCRI","Oficina de Cooperación Internacional",2],["OCII","Oficina de Comunicación e Imagen",2],["DGC","Dirección de Gestión de la Calidad",3],["DIN","Dirección de Innovación",3],["BIBC","Biblioteca Central",3],["DINF","Dirección de Infraestructura",4],["OSC","Oficina de Servicios Complementarios",3],["CPRE","Centro Preuniversitario",3],["CIDI","Centro de Idiomas",3],["FCE","Facultad de Ciencias Empresariales",6],["FCA","Facultad de Ciencias Agrarias",7],["FIMCA","Facultad de Ing. de Minas, Civil y Ambiental",7],["FIES","Facultad de Ing. Electrónica y Sistemas",6],["FCS","Facultad de Ciencias de la Salud",6],["FENF","Facultad de Enfermería",6],["FCCI","Facultad de Ing. Industrial",5],["DADM","Dirección de Admisión",4],["UREG","Unidad de Registros Académicos",4],["UEST","Unidad de Estadística",2],["UEJE","Unidad Ejecutora de Inversiones",4],["UFOR","Unidad Formuladora",4]]
+    .forEach(([s,n,k]) => add(s, n, Array.from({length:k}, (_, i) => [i ? `${s}-${String(i).padStart(2,"0")}` : s, i ? gen[i % gen.length] : n, "si"])));
+  return D;
+}
+
+/* ---------- utilidades ---------- */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const norm = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+const LABEL = {si:"Cumple", proceso:"En proceso", no:"No cumple", na:"Sin dato"};
+const ORDER = {no:0, proceso:1, na:2, si:3};
+const BUCKETS = [
+  {k:"b0", l:"Sin avance", r:"0 %", c:"var(--no)", t:p => p === 0},
+  {k:"b1", l:"Inicial", r:"1–49 %", c:"var(--lo)", t:p => p > 0 && p < 50},
+  {k:"b2", l:"Avanzado", r:"50–99 %", c:"var(--pr)", t:p => p >= 50 && p < 100},
+  {k:"b3", l:"Completo", r:"100 %", c:"var(--si)", t:p => p === 100}
+];
+const lvl = p => BUCKETS.find(b => b.t(p));
+const lvlColor = p => lvl(p).c;
+const lvlInk = p => p === 100 ? "var(--si-ink)" : p >= 50 ? "var(--pr-ink)" : "var(--no-ink)";
+const plural = (n, a, b) => n === 1 ? a : b;
+const title = s => { const t = String(s ?? "").trim(); return t && t === t.toUpperCase() ? t.toLowerCase().replace(/(^|\s|\()(\p{L})/gu, (m,a,b) => a + b.toUpperCase()).replace(/\b(De|Del|La|Las|Los|Y|E|En|Para)\b/g, w => w.toLowerCase()) : t; };
+function parseEstado(v){ const n = norm(v); if (["si","s","cumple","conforme"].includes(n)) return "si"; if (["no","n","no cumple"].includes(n)) return "no"; if (/proceso|avance|pend/.test(n)) return "proceso"; return "na"; }
+function parseCSV(text){
+  const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < text.length; i++){ const c = text[i];
+    if (q){ if (c === '"'){ if (text[i+1] === '"'){ f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true; else if (c === ","){ row.push(f); f = ""; }
+    else if (c === "\n" || c === "\r"){ if (c === "\r" && text[i+1] === "\n") i++; row.push(f); rows.push(row); row = []; f = ""; }
+    else f += c; }
+  if (f || row.length){ row.push(f); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim()));
+}
+function rowsToData(rows){
+  const h = rows.findIndex(r => r.some(c => COLS.estado.includes(norm(c))));
+  if (h < 0) throw new Error("No se encontró la columna «Estado».");
+  const head = rows[h].map(norm), find = k => head.findIndex(c => k.includes(c));
+  const ix = {sigla:find(COLS.sigla), nombre:find(COLS.nombre), dep:find(COLS.dep), estado:find(COLS.estado), grupo:find(COLS.grupo)};
+  const sig = head.map((c,i) => COLS.sigla.includes(c) ? i : -1).filter(i => i >= 0), dsi = sig.length > 1 ? sig[1] : -1;
+  return rows.slice(h+1).map(r => {
+    const raw = ix.dep >= 0 ? r[ix.dep] : ""; let ds = dsi >= 0 ? r[dsi] : "", dn = raw;
+    const m = String(raw).match(/^\s*([A-ZÁÉÍÓÚÑ0-9\-]{2,})\s*[·\-–|:]\s*(.+)$/); if (m){ ds = ds || m[1]; dn = m[2]; }
+    return {sigla:(r[ix.sigla] ?? "").trim(), nombre:title(r[ix.nombre]), depSig:(ds || dn).trim(), depNom:title(dn), estado:parseEstado(r[ix.estado]), grupo:ix.grupo >= 0 ? r[ix.grupo] : ""};
+  }).filter(d => d.sigla || d.nombre);
+}
+
+/* ---------- estado ---------- */
+const ui = {tab:"ind", status:"all", dep:"", q:"", mapGroup:"Todas", bucket:"", pFilter:"all", pGroup:"Todas", pq:"", sort:{k:"i", dir:1}};
+let DATA = [], DEPS = [], C = {}, lastHash = "", openDep = null, firstPaint = true;
+function build(data){
+  DATA = data.map((d, i) => ({...d, i:i+1, grupo:d.grupo || inferGroup(d.depNom)}));
+  const map = new Map();
+  DATA.forEach(d => { if (!map.has(d.depSig)) map.set(d.depSig, {sig:d.depSig, nom:d.depNom, grupo:d.grupo, si:0, proceso:0, no:0, na:0, total:0, secs:[]});
+    const g = map.get(d.depSig); g[d.estado]++; g.total++; g.secs.push(d); });
+  DEPS = [...map.values()].map(g => ({...g, pct:pct(g.si, g.total), pend:g.total - g.si}));
+  C = {si:0, proceso:0, no:0, na:0, T:DATA.length}; DATA.forEach(d => C[d.estado]++);
+}
+const GROUPS = () => ["Todas", ...[...new Set(DEPS.map(d => d.grupo))].sort()];
+const W = (d, k) => (d[k] / d.total * 100) + "%";
+function countUp(el, to, suf = ""){ const t0 = performance.now(), d = 1000; const st = t => { const p = Math.min((t - t0) / d, 1); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))) + suf; if (p < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); }
+function grow(root = document){ requestAnimationFrame(() => requestAnimationFrame(() => root.querySelectorAll("[data-w]").forEach(e => e.style[e.dataset.prop || "width"] = e.dataset.w))); }
+
+/* ---------- héroe + buscador ---------- */
+function renderHero(){
+  const R = 100, L = 2 * Math.PI * R, gap = 8; let off = 0;
+  $("#heroSegs").innerHTML = [["si","var(--si)"],["proceso","var(--pr)"],["no","var(--no)"]].map(([k, col]) => {
+    const len = C[k] / C.T * L, seg = Math.max(len - gap, 2);
+    const s = `<circle cx="150" cy="150" r="${R}" fill="none" stroke="${col}" stroke-width="20" stroke-linecap="round" stroke-dasharray="${seg} ${L - seg}" stroke-dashoffset="${-off}"/>`; off += len; return s; }).join("");
+  $("#heroPct").textContent = pct(C.si, C.T) + "%";
+  const z = DEPS.filter(d => d.pct === 0).sort((a, b) => b.pend - a.pend).slice(0, 4);
+  $("#quick").innerHTML = z.length ? `Sin avance aún:` + z.map(d => `<button data-dep="${esc(d.sig)}">${esc(d.sig)}</button>`).join("") : "";
+}
+let sIdx = -1, sItems = [];
+function suggest(q){
+  const box = $("#sugg"), n = norm(q);
+  if (!n){ box.hidden = true; $("#heroWrap").classList.remove("open"); $("#finderBox").setAttribute("aria-expanded", "false"); return; }
+  const hits = DEPS.map(d => {
+    const a = norm(d.sig), b = norm(d.nom);
+    let sc = a === n ? 100 : a.startsWith(n) ? 80 : b.startsWith(n) ? 70 : b.includes(n) ? 50 : a.includes(n) ? 40 : 0;
+    if (!sc && d.secs.some(s => norm(s.sigla).includes(n) || norm(s.nombre).includes(n))) sc = 20;
+    return {d, sc};
+  }).filter(x => x.sc).sort((x, y) => y.sc - x.sc || x.d.sig.localeCompare(y.d.sig)).slice(0, 8);
+  sItems = hits.map(h => h.d); sIdx = hits.length ? 0 : -1;
+  box.innerHTML = hits.length ? hits.map((h, i) => `<button role="option" class="${i === 0 ? "act" : ""}" data-dep="${esc(h.d.sig)}">
+    <span class="av" style="background:${lvlColor(h.d.pct)}">${esc(h.d.sig.slice(0,6))}</span>
+    <span><b>${esc(h.d.nom)}</b><small>${esc(h.d.sig)} · ${h.d.pend ? h.d.pend + " " + plural(h.d.pend, "pendiente", "pendientes") : "al día"}${h.sc === 20 ? " · contiene la sección buscada" : ""}</small></span>
+    <span class="pc" style="color:${lvlInk(h.d.pct)}">${h.d.pct}%</span></button>`).join("")
+    : `<div class="none">No encontramos «${esc(q)}». Prueba con la sigla o parte del nombre.</div>`;
+  box.hidden = false; $("#heroWrap").classList.add("open"); $("#finderBox").setAttribute("aria-expanded", "true");
+}
+const finder = $("#finder");
+finder.addEventListener("input", e => suggest(e.target.value));
+finder.addEventListener("focus", e => e.target.value && suggest(e.target.value));
+finder.addEventListener("keydown", e => {
+  const opts = $$("#sugg button");
+  if (e.key === "ArrowDown" || e.key === "ArrowUp"){ e.preventDefault(); if (!opts.length) return; sIdx = (sIdx + (e.key === "ArrowDown" ? 1 : -1) + opts.length) % opts.length; opts.forEach((o, i) => o.classList.toggle("act", i === sIdx)); opts[sIdx].scrollIntoView({block:"nearest"}); }
+  if (e.key === "Enter" && sItems[sIdx]){ e.preventDefault(); pick(sItems[sIdx].sig); }
+  if (e.key === "Escape") hideSugg();
+});
+$("#finderGo").onclick = () => { if (sItems[sIdx]) pick(sItems[sIdx].sig); else { suggest(finder.value); finder.focus(); } };
+document.addEventListener("click", e => { if (!e.target.closest("#finderBox")) hideSugg(); });
+function hideSugg(){ $("#sugg").hidden = true; $("#heroWrap").classList.remove("open"); $("#finderBox").setAttribute("aria-expanded", "false"); }
+function pick(sig){ hideSugg(); finder.value = DEPS.find(d => d.sig === sig)?.nom || ""; openDrawer(sig); }
+
+/* ---------- indicadores ---------- */
+function renderKPIs(){
+  const full = DEPS.filter(d => d.pct === 100).length, zero = DEPS.filter(d => d.pct === 0).length, pend = C.proceso + C.no;
+  const set = (id, v, suf = "") => { const el = $(id); el.dataset.to = v; el.dataset.suf = suf; el.textContent = v + suf; };
+  set("#kCump", pct(C.si, C.T), "%"); $("#kCumpS").textContent = `${C.si} de ${C.T} secciones al día`;
+  set("#kPend", pend); $("#kPendS").textContent = `${C.no} en NO · ${C.proceso} en proceso`;
+  set("#kFull", full); $("#kFullS").textContent = `de ${DEPS.length} oficinas (${pct(full, DEPS.length)} %)`;
+  set("#kZero", zero); $("#kZeroS").textContent = zero ? "ninguna sección al día todavía" : "¡todas tienen avance!";
+}
+function miniRing(p, size = 62){ const r = size / 2 - 6, L = 2 * Math.PI * r, c = size / 2;
+  return `<svg class="mring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="var(--line)" stroke-width="7"/><circle class="arc" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${lvlColor(p)}" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 ${L}" data-w="${p / 100 * L} ${L}" data-prop="strokeDasharray" transform="rotate(-90 ${c} ${c})"/><text x="${c}" y="${c + 4.5}" text-anchor="middle" font-size="${size / 4.6}">${p}%</text></svg>`; }
+function renderGroups(){
+  $("#grpBox").innerHTML = GROUPS().slice(1).map(g => {
+    const ds = DEPS.filter(d => d.grupo === g), t = {si:0, proceso:0, no:0, total:0};
+    ds.forEach(d => { t.si += d.si; t.proceso += d.proceso; t.no += d.no; t.total += d.total; });
+    const full = ds.filter(d => d.pct === 100).length;
+    return `<div class="grp">${miniRing(pct(t.si, t.total))}<div><b>${esc(g)}</b><small>${ds.length} oficinas · ${full} al 100 % · ${t.total - t.si} ${plural(t.total - t.si, "sección pendiente", "secciones pendientes")}</small>
+      <div class="bar"><i class="s" data-w="${W(t, "si")}"></i><i class="p" data-w="${W(t, "proceso")}"></i><i class="n" data-w="${W(t, "no")}"></i></div></div></div>`;
+  }).join("") + `<div class="legend" style="margin-top:12px"><span><i style="background:var(--si)"></i>Cumple</span><span><i style="background:var(--pr)"></i>En proceso</span><span><i style="background:var(--no)"></i>No cumple</span></div>`;
+}
+function renderCols(){
+  const counts = BUCKETS.map(b => DEPS.filter(d => b.t(d.pct)).length), max = Math.max(...counts, 1);
+  $("#cols").innerHTML = BUCKETS.map((b, i) => `<button class="colb" data-bucket="${b.k}" aria-pressed="${ui.bucket === b.k}" title="Resaltar oficinas: ${b.l}">
+    <span class="v num" style="color:${b.c}">${counts[i]}</span>
+    <span class="col" style="background:${b.c}" data-w="${Math.max(counts[i] / max * 100, 3) * 1.55}px" data-prop="height"></span>
+    <span class="l">${b.l}<small>${b.r}</small></span></button>`).join("");
+}
+function renderTop(){
+  const top = DEPS.filter(d => d.pend > 0).sort((a, b) => b.pend - a.pend || b.no - a.no).slice(0, 8), max = Math.max(...top.map(d => d.pend), 1);
+  $("#topPend").innerHTML = top.map(d => `<button class="hb" data-dep="${esc(d.sig)}" title="${esc(d.nom)}">
+    <span class="sg">${esc(d.sig)}</span>
+    <span class="tr"><i style="background:var(--no)" data-w="${d.no / max * 100}%"></i><i style="background:var(--pr)" data-w="${d.proceso / max * 100}%"></i></span>
+    <span class="v num">${d.pend}</span></button>`).join("");
+}
+function renderMosaic(){
+  const list = [...DEPS].sort((a, b) => a.pct - b.pct || b.pend - a.pend || a.sig.localeCompare(b.sig));
+  $("#mosaic").innerHTML = list.map(d => `<button class="tile" data-dep="${esc(d.sig)}" data-b="${lvl(d.pct).k}" style="background:${lvlColor(d.pct)}" aria-label="${esc(d.nom)}: ${d.pct}%">
+    <b>${esc(d.sig)}</b><span><span class="p num">${d.pct}%</span><br><small>${d.si}/${d.total} secciones</small></span></button>`).join("");
+  applyBucket();
+}
+function applyBucket(){
+  $("#mosaic").classList.toggle("dim", !!ui.bucket);
+  $$("#mosaic .tile").forEach(t => t.classList.toggle("off", !!ui.bucket && t.dataset.b !== ui.bucket));
+  $$("#cols .colb").forEach(c => c.setAttribute("aria-pressed", c.dataset.bucket === ui.bucket));
+}
+
+/* mapa radial */
+const CX = 430, R0 = 200, R1 = 360;
+function renderMap(){
+  const groups = GROUPS().slice(1), total = DEPS.length, GAP = 8 * Math.PI / 180, TOP = 18 * Math.PI / 180;
+  const span = 2 * Math.PI - GAP * (groups.length - 1) - TOP; let a = -Math.PI / 2 + TOP / 2, svg = "", spokes = "", dots = "", labels = "";
+  [100, 50, 0].forEach(p => { const r = R0 + (100 - p) / 100 * (R1 - R0); svg += `<circle class="guide" cx="${CX}" cy="${CX}" r="${r}"/><text class="glabel" x="${CX}" y="${CX - r - 6}" text-anchor="middle">${p} %</text>`; });
+  groups.forEach(g => {
+    const list = DEPS.filter(d => d.grupo === g).sort((x, y) => y.pct - x.pct || x.sig.localeCompare(y.sig));
+    const gSpan = span * list.length / total, mid = a + gSpan / 2;
+    labels += `<text class="sector" x="${CX + Math.cos(mid) * 396}" y="${CX + Math.sin(mid) * 396}" text-anchor="${Math.abs(Math.cos(mid)) < .25 ? "middle" : Math.cos(mid) > 0 ? "start" : "end"}" dominant-baseline="middle">${esc(g)}</text>`;
+    list.forEach((d, i) => {
+      const ang = a + gSpan * (i + .5) / list.length, r = R0 + (100 - d.pct) / 100 * (R1 - R0), x = CX + Math.cos(ang) * r, y = CX + Math.sin(ang) * r, rad = Math.min(6 + Math.sqrt(d.total) * 2.6, 16);
+      const lab = d.pct < 100 ? `<text x="${Math.cos(ang) * (rad + 6)}" y="${Math.sin(ang) * (rad + 6)}" text-anchor="${Math.cos(ang) > 0 ? "start" : "end"}" dominant-baseline="middle">${esc(d.sig)}</text>` : "";
+      spokes += `<line class="spoke" data-g="${esc(g)}" x1="${CX}" y1="${CX}" x2="${x}" y2="${y}" opacity=".5"/>`;
+      dots += `<g class="dot" data-dep="${esc(d.sig)}" data-g="${esc(g)}" data-x="${x}" data-y="${y}" style="transform:translate(${CX}px,${CX}px)" tabindex="0" role="button" aria-label="${esc(d.nom)}: ${d.pct}%"><circle r="${rad}" fill="${lvlColor(d.pct)}"/>${lab}</g>`;
+    });
+    a += gSpan + GAP;
+  });
+  const P = pct(C.si, C.T);
+  $("#map").innerHTML = svg + spokes + labels + `<defs><radialGradient id="hubg" cx="35%" cy="30%"><stop offset="0" stop-color="#3c74d6"/><stop offset="1" stop-color="#143a7a"/></radialGradient></defs>
+    <g class="orbit"><circle cx="${CX}" cy="${CX}" r="134" fill="none" stroke="var(--gold)" stroke-width="2" stroke-dasharray="4 7"/></g>
+    <circle cx="${CX}" cy="${CX}" r="118" fill="url(#hubg)"/>
+    <circle cx="${CX}" cy="${CX}" r="118" fill="none" stroke="var(--gold)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${P / 100 * 741} 741" transform="rotate(-90 ${CX} ${CX})"/>
+    <text class="hub-t" x="${CX}" y="${CX + 8}" text-anchor="middle">${P}%</text><text class="hub-s" x="${CX}" y="${CX + 38}" text-anchor="middle">INSTITUCIONAL</text>` + dots;
+  $("#mapChips").innerHTML = GROUPS().map(g => `<button class="chip" data-mg="${esc(g)}" aria-pressed="${ui.mapGroup === g}">${esc(g)}</button>`).join("");
+  applyMapGroup();
+}
+function flyDots(){ $$("#map .dot").forEach((g, i) => setTimeout(() => g.style.transform = `translate(${g.dataset.x}px,${g.dataset.y}px)`, 60 + i * 16)); }
+function applyMapGroup(){ const on = ui.mapGroup !== "Todas"; $("#map").classList.toggle("dim", on); $$("#map .dot,#map .spoke").forEach(e => e.classList.toggle("off", on && e.dataset.g !== ui.mapGroup)); $$("#mapChips .chip").forEach(c => c.setAttribute("aria-pressed", c.dataset.mg === ui.mapGroup)); }
+
+/* tooltip compartido (mapa + mosaico + top) */
+const tip = $("#tip");
+document.addEventListener("mousemove", e => {
+  const t = e.target.closest("#map .dot, .tile, .hb");
+  if (!t){ tip.classList.remove("on"); return; }
+  const d = DEPS.find(z => z.sig === t.dataset.dep); if (!d) return;
+  tip.innerHTML = `<b>${esc(d.nom)}</b><span style="color:var(--ink-3)">${esc(d.sig)} · ${esc(d.grupo)}</span>
+    <div class="bar"><i class="s" style="width:${W(d,"si")}"></i><i class="p" style="width:${W(d,"proceso")}"></i><i class="n" style="width:${W(d,"no")}"></i></div>
+    <b style="display:inline;color:${lvlInk(d.pct)}">${d.pct}%</b> · ${d.pend ? d.pend + " " + plural(d.pend, "pendiente", "pendientes") : "al día"}`;
+  tip.style.left = Math.min(e.clientX + 16, innerWidth - 250) + "px"; tip.style.top = Math.max(e.clientY - 20, 10) + "px"; tip.classList.add("on");
+});
+$("#map").addEventListener("keydown", e => { const g = e.target.closest(".dot"); if (g && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); openDrawer(g.dataset.dep); } });
+
+/* ---------- pendientes ---------- */
+function pendDeps(){
+  const q = norm(ui.pq);
+  return DEPS.filter(d => d.pend > 0)
+    .filter(d => ui.pFilter === "all" || (ui.pFilter === "no" ? d.no > 0 : d.no === 0))
+    .filter(d => ui.pGroup === "Todas" || d.grupo === ui.pGroup)
+    .filter(d => !q || norm(d.sig + " " + d.nom).includes(q))
+    .sort((a, b) => a.pct - b.pct || b.pend - a.pend);
+}
+function renderPend(){
+  const all = DEPS.filter(d => d.pend > 0), list = pendDeps();
+  $("#pendCnt").textContent = all.length;
+  $("#pendSub").textContent = `${all.length} de ${DEPS.length} oficinas tienen secciones por registrar o en proceso (${C.proceso + C.no} secciones en total).`;
+  $("#pGroups").innerHTML = GROUPS().map(g => `<button class="chip" data-pg="${esc(g)}" aria-pressed="${ui.pGroup === g}">${esc(g)}</button>`).join("");
+  $$("#pSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === ui.pFilter));
+  $("#plist").innerHTML = list.length ? list.map(d => {
+    const items = d.secs.filter(s => s.estado !== "si").sort((a, b) => ORDER[a.estado] - ORDER[b.estado]);
+    return `<article class="pcard ${d.no ? "" : "prog"}">
+      <header><span class="av" style="background:${lvlColor(d.pct)}">${esc(d.sig.slice(0,6))}</span>
+        <div><h4>${esc(d.nom)}</h4><small>${esc(d.sig)} · ${esc(d.grupo)} · ${d.pct}% al día</small></div>
+        <div class="big"><b class="num">${d.pend}</b><small>${plural(d.pend, "pendiente", "pendientes")}</small></div></header>
+      <div class="bar"><i class="s" data-w="${W(d,"si")}"></i><i class="p" data-w="${W(d,"proceso")}"></i><i class="n" data-w="${W(d,"no")}"></i></div>
+      <div class="pitems">${items.map(s => `<div class="pitem"><span><b>${esc(s.sigla)}</b>${esc(s.nombre)}</span><span class="badge ${s.estado}">${LABEL[s.estado]}</span></div>`).join("")}</div>
+      <footer><button class="btn alt sm" data-copy="${esc(d.sig)}">Copiar aviso</button><button class="btn alt sm" data-dep="${esc(d.sig)}">Ver ficha</button></footer></article>`;
+  }).join("") : `<div class="allgood">${all.length ? "Ninguna oficina coincide con los filtros." : "🎉 ¡Todas las oficinas están al día!"}</div>`;
+  if (ui.tab === "pend") grow($("#plist"));
+}
+function aviso(d){
+  const items = d.secs.filter(s => s.estado !== "si").sort((a, b) => ORDER[a.estado] - ORDER[b.estado]);
+  return `Estimada ${d.nom} (${d.sig}):\n\nSegún el seguimiento del Programa de Control de Documentación Archivística, su oficina tiene ${d.pend} ${plural(d.pend, "sección pendiente", "secciones pendientes")} de registro:\n` +
+    items.map(s => `• ${s.sigla} – ${s.nombre} (${LABEL[s.estado]})`).join("\n") + `\n\nLes agradeceremos completar el registro a la brevedad.\n${FIRMA}`;
+}
+async function copy(text, msg){
+  try { await navigator.clipboard.writeText(text); }
+  catch(e){ const t = Object.assign(document.createElement("textarea"), {value:text}); document.body.append(t); t.select(); document.execCommand("copy"); t.remove(); }
+  toast(msg);
+}
+$("#copyAll").onclick = () => { const l = pendDeps(); copy(`Oficinas con registro pendiente – Programa de Control de Documentación Archivística (${new Date().toLocaleDateString("es-PE")})\n\n` + l.map(d => `• ${d.sig} – ${d.nom}: ${d.pend} ${plural(d.pend, "pendiente", "pendientes")} (${d.no} en NO, ${d.proceso} en proceso)`).join("\n"), `Lista de ${l.length} oficinas copiada`); };
+let pqT; $("#pq").addEventListener("input", e => { clearTimeout(pqT); pqT = setTimeout(() => { ui.pq = e.target.value.trim(); renderPend(); }, 150); });
+
+/* ---------- tabla ---------- */
+function filtered(){ const q = norm(ui.q); return DATA.filter(d => (ui.status === "all" || (ui.status === "pend" ? d.estado !== "si" : d.estado === ui.status)) && (!ui.dep || d.depSig === ui.dep) && (!q || norm(`${d.sigla} ${d.nombre} ${d.depSig} ${d.depNom}`).includes(q))); }
+function renderDepSel(){ $("#depSel").innerHTML = `<option value="">Todas las oficinas</option>` + [...DEPS].sort((a,b) => a.sig.localeCompare(b.sig)).map(d => `<option value="${esc(d.sig)}">${esc(d.sig)} — ${esc(d.nom)}</option>`).join(""); $("#depSel").value = ui.dep; }
+function renderTable(){
+  const rows = filtered(), {k, dir} = ui.sort, v = d => k === "estado" ? ORDER[d.estado] : k === "dep" ? d.depSig : k === "nombre" ? d.nombre : d.i;
+  rows.sort((a, b) => { const x = v(a), y = v(b); return (typeof x === "number" ? x - y : String(x).localeCompare(String(y))) * dir || a.i - b.i; });
+  $("#tbody").innerHTML = rows.map(d => `<tr><td class="n num">${d.i}</td>
+    <td class="c-sec"><span class="sg">${esc(d.sigla)}</span><span class="nm">${esc(d.nombre)}</span></td>
+    <td class="c-dep">${d.depSig === d.sigla && d.depNom === d.nombre ? `<span class="self">Titular de la oficina</span>` : `<button class="dchip" data-dep="${esc(d.depSig)}"><b>${esc(d.depSig)}</b>${esc(d.depNom)}</button>`}</td>
+    <td class="c-est"><span class="badge ${d.estado}">${LABEL[d.estado]}</span></td></tr>`).join("");
+  $("#empty").hidden = rows.length > 0;
+  const c = {si:0, proceso:0, no:0}; rows.forEach(d => c[d.estado] !== undefined && c[d.estado]++);
+  $("#cnt").textContent = `Mostrando ${rows.length} de ${DATA.length} secciones`;
+  $("#cntB").textContent = rows.length ? `${c.si} cumplen · ${c.proceso} en proceso · ${c.no} no cumplen` : "";
+  $$("thead th").forEach(th => { const b = th.querySelector("button"), on = b.dataset.k === k; on ? th.setAttribute("aria-sort", dir > 0 ? "ascending" : "descending") : th.removeAttribute("aria-sort"); b.querySelector(".ar").textContent = on && dir < 0 ? "▼" : "▲"; });
+  $$("#statusSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === ui.status));
+  $("#depSel").value = ui.dep;
+  const ch = []; if (ui.status !== "all") ch.push(["status", ui.status === "pend" ? "Pendientes" : LABEL[ui.status]]); if (ui.dep) ch.push(["dep", ui.dep]); if (ui.q) ch.push(["q", `“${ui.q}”`]);
+  $("#actf").hidden = !ch.length;
+  $("#actf").innerHTML = "Filtros:" + ch.map(([k, t]) => `<button class="fchip" data-rm="${k}">${esc(t)}<i>✕</i></button>`).join("") + `<button class="link" data-clear>Limpiar todo</button>`;
+}
+let qT; $("#q").addEventListener("input", e => { clearTimeout(qT); qT = setTimeout(() => { ui.q = e.target.value.trim(); renderTable(); }, 150); });
+$("#depSel").addEventListener("change", e => { ui.dep = e.target.value; renderTable(); });
+$("#csvBtn").onclick = () => {
+  const rows = [["N°","Sigla","Sección","Sigla oficina","Oficina","Estado"], ...filtered().map(d => [d.i, d.sigla, d.nombre, d.depSig, d.depNom, LABEL[d.estado]])];
+  const a = Object.assign(document.createElement("a"), {href:URL.createObjectURL(new Blob(["\ufeff" + rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n")], {type:"text/csv"})), download:"secciones-archivo-unh.csv"});
+  a.click(); URL.revokeObjectURL(a.href);
+};
+
+/* ---------- ficha de oficina ---------- */
+function openDrawer(sig){
+  const d = DEPS.find(z => z.sig === sig); if (!d) return; openDep = sig; tip.classList.remove("on");
+  $("#drAv").textContent = d.sig.slice(0, 6); $("#drAv").style.background = lvlColor(d.pct);
+  $("#drTitle").textContent = d.nom;
+  $("#drSub").innerHTML = `${esc(d.sig)} · ${esc(d.grupo)} · ${d.total} ${plural(d.total, "sección", "secciones")}`;
+  const ok = d.pend === 0;
+  $("#drVerdict").style.cssText = `background:${ok ? "var(--si-soft)" : d.no ? "var(--no-soft)" : "var(--pr-soft)"};color:${ok ? "var(--si-ink)" : d.no ? "var(--no-ink)" : "var(--pr-ink)"}`;
+  $("#drVerdict").innerHTML = ok
+    ? `<span class="vi" style="background:var(--si)">✓</span><div><b>¡Todo en orden!</b><small>Esta oficina registró todas sus secciones.</small></div>`
+    : `<span class="vi" style="background:${d.no ? "var(--no)" : "var(--pr)"}">${d.pend}</span><div><b>${plural(d.pend, "Falta registrar 1 sección", `Faltan registrar ${d.pend} secciones`)}</b><small>${d.no} en NO · ${d.proceso} en proceso · ${d.pct}% al día</small></div>`;
+  const [s, p, n] = $$("#drBar i"); s.style.width = W(d,"si"); p.style.width = W(d,"proceso"); n.style.width = W(d,"no");
+  const pend = d.secs.filter(x => x.estado !== "si").sort((a, b) => ORDER[a.estado] - ORDER[b.estado]), done = d.secs.filter(x => x.estado === "si");
+  const item = x => `<div class="dr-item"><div><b>${esc(x.sigla)}</b><span>${esc(x.nombre)}</span></div><span class="badge ${x.estado}">${LABEL[x.estado]}</span></div>`;
+  $("#drList").innerHTML = (pend.length ? `<div class="dr-sub">Por registrar</div>` + pend.map(item).join("") : "") + (done.length ? `<div class="dr-sub">Al día</div>` + done.map(item).join("") : "");
+  $("#drCopy").hidden = ok;
+  $("#drawer").classList.add("on"); $("#veil").classList.add("on"); $("#drawer").setAttribute("aria-hidden", "false"); $("#drClose").focus();
+}
+function closeDrawer(){ $("#drawer").classList.remove("on"); $("#veil").classList.remove("on"); $("#drawer").setAttribute("aria-hidden", "true"); }
+$("#drClose").onclick = closeDrawer; $("#veil").onclick = closeDrawer;
+$("#drCopy").onclick = () => copy(aviso(DEPS.find(d => d.sig === openDep)), "Aviso copiado: pégalo en el correo o WhatsApp");
+$("#drGo").onclick = () => { ui.dep = openDep; ui.status = "all"; ui.q = ""; $("#q").value = ""; renderTable(); closeDrawer(); setTab("sec", true); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
+
+/* ---------- pestañas ---------- */
+function setTab(t, scroll){
+  ui.tab = t;
+  $$("#tabs [role=tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
+  ["ind","pend","sec"].forEach(k => $("#v-" + k).hidden = k !== t);
+  movePill();
+  if (t === "ind"){ grow($("#v-ind")); animateKPIs(); }
+  if (t === "pend") grow($("#plist"));
+  if (scroll) $(".tabs-bar").scrollIntoView({behavior:"smooth"});
+  try { history.replaceState(null, "", "#" + t); } catch(e){}
+}
+function movePill(){ const b = $(`#tabs [data-tab="${ui.tab}"]`), p = $("#tabPill"); p.style.left = b.offsetLeft + "px"; p.style.width = b.offsetWidth + "px"; }
+function animateKPIs(){ $$("[data-count]").forEach(el => countUp(el, +el.dataset.to, el.dataset.suf)); }
+addEventListener("resize", movePill);
+
+/* animación al aparecer en pantalla */
+const io = new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) return; const el = en.target;
+  if (el.id === "map") flyDots(); else grow(el); io.unobserve(el); }), {threshold:.25});
+
+/* ---------- clics globales ---------- */
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-tab],[data-tab-go],[data-theme-set],[data-dep],[data-copy],[data-bucket],[data-mg],[data-pg],[data-p],[data-v],[data-rm],[data-clear],thead button");
+  if (!t) return;
+  if (t.dataset.tab) setTab(t.dataset.tab);
+  else if (t.dataset.tabGo) setTab(t.dataset.tabGo, true);
+  else if (t.dataset.themeSet) setTheme(t.dataset.themeSet);
+  else if (t.dataset.copy) copy(aviso(DEPS.find(d => d.sig === t.dataset.copy)), "Aviso copiado: pégalo en el correo o WhatsApp");
+  else if (t.closest("thead")){ const k = t.dataset.k; ui.sort = {k, dir:ui.sort.k === k ? -ui.sort.dir : 1}; renderTable(); }
+  else if (t.dataset.dep && !t.closest("#sugg")) openDrawer(t.dataset.dep);
+  else if (t.dataset.dep) pick(t.dataset.dep);
+  else if (t.dataset.bucket){ ui.bucket = ui.bucket === t.dataset.bucket ? "" : t.dataset.bucket; applyBucket(); $("#mosaic").scrollIntoView({behavior:"smooth", block:"center"}); }
+  else if (t.dataset.mg){ ui.mapGroup = t.dataset.mg; applyMapGroup(); }
+  else if (t.dataset.pg){ ui.pGroup = t.dataset.pg; renderPend(); }
+  else if (t.dataset.p){ ui.pFilter = t.dataset.p; renderPend(); }
+  else if (t.dataset.v){ ui.status = t.dataset.v; renderTable(); }
+  else if (t.dataset.rm){ if (t.dataset.rm === "status") ui.status = "all"; if (t.dataset.rm === "dep") ui.dep = ""; if (t.dataset.rm === "q"){ ui.q = ""; $("#q").value = ""; } renderTable(); }
+  else if (t.hasAttribute("data-clear")){ Object.assign(ui, {status:"all", dep:"", q:""}); $("#q").value = ""; renderTable(); }
+});
+
+/* ---------- tema ---------- */
+function setTheme(t, persist = true){
+  if (t !== "light" && t !== "dark") return;
+  document.documentElement.dataset.theme = t;
+  $$("[data-theme-set]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themeSet === t));
+  if (persist) try { localStorage.setItem("archivo-theme", t); } catch(e){}
+  document.dispatchEvent(new Event("archivo:themechange"));
+}
+setTheme(document.documentElement.dataset.theme, false);
+matchMedia("(prefers-color-scheme:dark)").addEventListener("change", e => {
+  let saved;
+  try { saved = localStorage.getItem("archivo-theme"); } catch(err){}
+  if (saved !== "light" && saved !== "dark") setTheme(e.matches ? "dark" : "light", false);
+});
+
+/* ---------- fondo de constelación ---------- */
+(() => {
+  const cv = $("#bgfx"), cx = cv.getContext("2d");
+  if (!cx) return;
+  const reduced = matchMedia("(prefers-reduced-motion:reduce)");
+  const TAU = Math.PI * 2, range = 140, interval = 1000 / 30;
+  let Wd = 0, H = 0, P = [], palette, frame = 0, resized = 0, last = 0;
+
+  function readPalette(){
+    const style = getComputedStyle(document.documentElement);
+    const value = name => style.getPropertyValue("--fx-" + name).trim();
+    const colors = ["base", "gold", "sky", "orange", "red"].map(value);
+    const glow = +value("glow");
+    // Pequeños halos precalculados: no se crean gradientes ni sombras por fotograma.
+    const halos = colors.map(color => {
+      const sprite = document.createElement("canvas"); sprite.width = sprite.height = 48;
+      const ctx = sprite.getContext("2d"), gradient = ctx.createRadialGradient(24, 24, 0, 24, 24, 24);
+      gradient.addColorStop(0, `rgba(${color},${glow})`);
+      gradient.addColorStop(.35, `rgba(${color},${glow * .4})`);
+      gradient.addColorStop(1, `rgba(${color},0)`);
+      ctx.fillStyle = gradient; ctx.fillRect(0, 0, 48, 48);
+      return sprite;
+    });
+    palette = {colors, halos, line:+value("line"), point:+value("point"), accent:+value("accent")};
+  }
+  function draw(step = 0){
+    cx.clearRect(0, 0, Wd, H);
+    for (const p of P){
+      p.x += p.vx * step; p.y += p.vy * step;
+      if (p.x < 0 || p.x > Wd){ p.x = Math.max(0, Math.min(Wd, p.x)); p.vx *= -1; }
+      if (p.y < 0 || p.y > H){ p.y = Math.max(0, Math.min(H, p.y)); p.vy *= -1; }
+    }
+    cx.lineWidth = .7;
+    for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++){
+      const a = P[i], b = P[j], dx = a.x - b.x, dy = a.y - b.y, squared = dx * dx + dy * dy;
+      if (squared >= range * range) continue;
+      cx.strokeStyle = `rgba(${palette.colors[0]},${(1 - Math.sqrt(squared) / range) * palette.line})`;
+      cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.stroke();
+    }
+    for (const p of P){
+      if (p.highlight) cx.drawImage(palette.halos[p.color], p.x - 15, p.y - 15, 30, 30);
+      cx.fillStyle = `rgba(${palette.colors[p.color]},${p.color ? palette.accent : palette.point})`;
+      cx.beginPath(); cx.arc(p.x, p.y, p.radius, 0, TAU); cx.fill();
+    }
+  }
+  function stop(){ cancelAnimationFrame(frame); frame = 0; last = 0; }
+  function loop(now){
+    frame = 0;
+    if (document.hidden || reduced.matches){ last = 0; return; }
+    if (!last || now - last >= interval){
+      draw(last ? Math.min((now - last) / (1000 / 60), 3) : 1); last = now;
+    }
+    frame = requestAnimationFrame(loop);
+  }
+  function start(){ if (!frame && !document.hidden && !reduced.matches) frame = requestAnimationFrame(loop); }
+  function init(){
+    stop(); Wd = innerWidth; H = innerHeight;
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    cv.width = Math.round(Wd * dpr); cv.height = Math.round(H * dpr);
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const count = Math.min(40, Math.max(12, Wd / 32 | 0)), accents = Math.max(2, count * .12 | 0);
+    P = Array.from({length:count}, (_, i) => {
+      const color = i < accents ? i % 4 + 1 : 0, highlight = color || i % 13 === 0;
+      return {x:Math.random() * Wd, y:Math.random() * H, vx:(Math.random() - .5) * .16,
+        vy:(Math.random() - .5) * .16, color, highlight, radius:highlight ? 2 + Math.random() * .5 : 1.2 + Math.random() * .35};
+    });
+    readPalette(); draw(); start();
+  }
+  init();
+  addEventListener("resize", () => {
+    if (!resized) resized = requestAnimationFrame(() => { resized = 0; init(); });
+  });
+  document.addEventListener("archivo:themechange", () => { readPalette(); draw(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); else start(); });
+  reduced.addEventListener("change", () => { stop(); draw(); start(); });
+})();
+
+/* ---------- carga ---------- */
+function renderAll(){
+  renderHero(); renderKPIs(); renderGroups(); renderCols(); renderTop(); renderMap(); renderMosaic(); renderPend(); renderDepSel(); renderTable();
+  if (firstPaint){ ["#grpBox", "#cols", "#topPend", "#map"].forEach(s => io.observe($(s))); animateKPIs(); firstPaint = false; }
+  else { grow(); flyDots(); }
+}
+function setSync(s, t){ $("#sync").className = "sync " + s; $("#syncText").textContent = t; }
+function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 3500); }
+const hhmm = () => new Date().toLocaleTimeString("es-PE", {hour:"2-digit", minute:"2-digit"});
+async function load(manual = false){
+  if (!SHEET_CSV_URL){ if (!DATA.length){ build(demoData()); renderAll(); } setSync("demo", "Datos de ejemplo"); if (manual) toast("Configura SHEET_CSV_URL para leer tu hoja de Google."); return; }
+  setSync("loading", "Consultando…");
+  try {
+    const res = await fetch(SHEET_CSV_URL + (SHEET_CSV_URL.includes("?") ? "&" : "?") + "t=" + Date.now(), {cache:"no-store"});
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const text = await res.text(), hash = text.length + ":" + [...text].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 0);
+    if (hash !== lastHash){
+      const prev = new Map(DATA.map(d => [d.sigla + "|" + d.depSig, d.estado]));
+      build(rowsToData(parseCSV(text)));
+      const ch = lastHash ? DATA.filter(d => prev.has(d.sigla + "|" + d.depSig) && prev.get(d.sigla + "|" + d.depSig) !== d.estado).length : 0;
+      renderAll(); if (lastHash) toast(ch ? `Se actualizaron ${ch} ${plural(ch, "sección", "secciones")}` : "La hoja cambió; datos al día"); lastHash = hash;
+    } else if (manual) toast("Sin cambios desde la última consulta");
+    setSync("", "Actualizado " + hhmm());
+  } catch (err){ console.error(err); setSync("error", DATA.length ? "Sin conexión · " + hhmm() : "No se pudo leer la hoja"); if (manual || !DATA.length) toast("No se pudo leer la hoja: " + err.message); }
+}
+$("#refreshBtn").onclick = () => load(true);
+load().then(() => { const h = location.hash.slice(1); setTab(["ind","pend","sec"].includes(h) ? h : "ind"); });
+if (SHEET_CSV_URL) setInterval(() => { if (!document.hidden) load(); }, REFRESH_MS);
+</script>
+</body>
+</html>

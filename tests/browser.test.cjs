@@ -265,11 +265,11 @@ test('navegador: entrada index y vista móvil sin desbordamiento de la página',
   const { context, page, errors } = await setup();
   try {
     await page.goto(base);
-    await page.waitForURL('**/Seguimiento_UNH.html');
-    await settled(page);
+    await page.waitForURL('**/seguimiento-archivistico.html');
+    await page.locator('#tbody tr').first().waitFor({ state: 'attached' });
     await page.setViewportSize({ width: 375, height: 812 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
-    await page.locator('#theme').click();
+    await page.locator('[data-theme-set="dark"]').click();
     assert.ok(await page.locator('html').getAttribute('data-theme'));
     assert.deepEqual(errors, []);
   } finally { await context.close(); }

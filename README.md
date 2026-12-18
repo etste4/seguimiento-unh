@@ -1,19 +1,23 @@
 # Seguimiento UNH
 
+La página principal es `seguimiento-archivistico.html`, el rediseño proporcionado, con el canvas de constelaciones y tema claro/oscuro. Conserva su configuración original: `SHEET_CSV_URL` está vacío y muestra datos de ejemplo. El panel anterior conectado al CSV permanece disponible en `Seguimiento_UNH.html`; la documentación de procesamiento y recuperación de abajo corresponde a ese panel.
+
 Dashboard estático conectado exclusivamente al CSV público de Google Sheets configurado en `config.js`. Conserva el diseño, los indicadores, el anillo, el ranking, los filtros, la búsqueda, el ordenamiento y los temas claro y oscuro del panel original. No tiene backend, formularios de edición, credenciales ni una copia de los registros como respaldo.
 
 ## Archivos
 
 | Archivo | Función |
 | --- | --- |
-| `Seguimiento_UNH.html` | Panel original actualizado y mensajes de consulta/validación. |
-| `index.html` | Entrada de GitHub Pages; redirige al panel. |
+| `seguimiento-archivistico.html` | Página principal proporcionada, con canvas y estilos integrados. |
+| `Seguimiento_UNH.html` | Panel anterior conectado al CSV, con mensajes de consulta/validación. |
+| `index.html` | Entrada de GitHub Pages; redirige a `seguimiento-archivistico.html`. |
 | `styles.css` | Estilos originales extraídos y estilos del estado de consulta. |
 | `config.js` | URL pública del CSV, intervalo de 60 segundos, timeout de 20 segundos y esperas entre reintentos. |
 | `data.js` | Lector CSV, validación, agrupación, indicadores y filtros. |
 | `dashboard.js` | Consulta con `fetch`, actualización y renderizado del panel. |
 | `tests/data.test.cjs` | Pruebas del procesamiento sin dependencias adicionales. |
 | `tests/browser.test.cjs` | Pruebas de integración en navegador y consulta real opcional. |
+| `tests/appearance.test.cjs` | Tema, persistencia, contraste, canvas y presentación móvil del rediseño. |
 | `.nojekyll` | Publicación de archivos estáticos sin procesamiento de Jekyll. |
 | `.gitignore` | Excluye dependencias locales y resultados de pruebas. |
 
