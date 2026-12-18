@@ -35,10 +35,13 @@
   <section class="data-status" id="dataStatus" data-state="loading" aria-label="Estado de los datos">
     <div class="sync-line">
       <span class="spinner" id="loading" aria-hidden="true"></span>
-      <p id="syncMessage" role="status" aria-live="polite">Consultando Google Sheets…</p>
+      <p id="syncMessage" role="status" aria-live="polite">Consultando el CSV publicado…</p>
       <button class="clear" id="refresh" type="button">Actualizar datos</button>
     </div>
+    <p class="sync-meta" id="syncDetail" role="status" hidden></p>
     <p class="sync-meta">Última consulta exitosa: <time id="lastSuccess">todavía no realizada</time> · Actualización automática cada 60 segundos.</p>
+    <p class="sync-meta">Último cambio detectado en los datos publicados: <time id="lastChange">no detectado en esta sesión</time>.</p>
+    <p class="sync-meta">La primera carga establece la referencia del CSV publicado. Estas fechas no indican cuándo se editó Google Sheets.</p>
     <p id="filterNotice" role="status" hidden></p>
     <details id="validation" hidden>
       <summary id="validationSummary"></summary>

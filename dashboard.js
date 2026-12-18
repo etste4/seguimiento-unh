@@ -1,14 +1,16 @@
 (function () {
   'use strict';
   const { DataError, CATEGORIES, parseSheet, counts, percent, share, scope, filteredRows, reconcileFilters } = UNHData;
-  const { CSV_URL, REFRESH_MS, TIMEOUT_MS } = UNH_CONFIG;
+  const { CSV_URL, REFRESH_MS, TIMEOUT_MS, RETRY_DELAYS_MS } = UNH_CONFIG;
   const $ = id => document.getElementById(id);
   const LABELS = { SI: 'SI', WIP: 'En proceso', NO: 'NO', UNKNOWN: 'Sin estado válido' };
   const COLORS = { SI: 'var(--ok)', WIP: 'var(--wip)', NO: 'var(--no)', UNKNOWN: 'var(--muted)' };
   const STATES = ['SI', 'WIP', 'NO', 'UNKNOWN'];
   const filters = { st: null, dep: null, cat: null, q: '', sort: 'n', dir: 1 };
   let snapshot = { rows: [], deps: [], totals: counts([]), warnings: [] };
-  let loaded = false, busy = false, lastSuccess = null, requestNumber = 0;
+  let loaded = false, busy = false, lastSuccess = null, lastChange = null, requestNumber = 0;
+  let pollTimer = null, needsRecovery = false, retryNotBefore = 0;
+  const dateFormat = new Intl.DateTimeFormat('es-PE', { dateStyle: 'short', timeStyle: 'medium' });
   const esc = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
   const depName = dep => dep.d || '(Dependencia sin nombre)';
   const depLabel = dep => `${dep.ds || 'Sin sigla'} · ${depName(dep)}`;
@@ -96,54 +98,158 @@
     }));
   }
 
-  async function refresh() {
-    // Todos los disparadores comparten este bloqueo; una carga reemplaza el conjunto completo.
-    if (busy) return;
-    busy = true;
-    $('refresh').disabled = true;
-    $('refresh').setAttribute('aria-busy', 'true');
-    $('loading').hidden = false;
-    $('dataStatus').dataset.state = 'loading';
-    $('syncMessage').textContent = lastSuccess ? 'Consultando Google Sheets… Se muestran los datos de la última consulta exitosa.' : 'Consultando Google Sheets…';
+  function status(state, message, detail = '') {
+    $('dataStatus').dataset.state = state;
+    $('syncMessage').textContent = message;
+    $('syncDetail').textContent = detail;
+    $('syncDetail').hidden = !detail;
+  }
+
+  function showError(error, retryDetail = '', state = 'error') {
+    const prefix = error.kind === 'csv' ? 'Error de CSV.' : error.kind === 'empty' ? 'Sin datos en la respuesta.' : 'Error de conexión.';
+    status(state, loaded
+      ? 'No se pudo actualizar. Mostrando datos de la última consulta exitosa'
+      : 'No se pudo actualizar. Todavía no hay datos cargados',
+    `${prefix} ${error.message} ${retryDetail}`.trim());
+  }
+
+  function connectionError(message, retryable = true, retryAfterMs = 0) {
+    return Object.assign(new DataError('connection', message), { retryable, retryAfterMs });
+  }
+
+  function retryAfterMs(value) {
+    if (!value) return 0;
+    const seconds = Number(value);
+    const delay = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(value) - Date.now();
+    return Number.isFinite(delay) ? Math.max(0, delay) : 0;
+  }
+
+  async function fetchSnapshot() {
+    if (navigator.onLine === false) throw connectionError('Sin conexión a Internet. Se consultará el CSV al recuperar la conexión.', false);
+    // Cada intento tiene su propio plazo; incluye redirecciones y lectura del cuerpo.
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
       const url = new URL(CSV_URL);
       url.searchParams.set('_consulta', `${Date.now()}-${++requestNumber}`);
       const response = await fetch(url, { cache: 'no-store', signal: controller.signal, credentials: 'omit' });
-      if (!response.ok) throw new DataError('connection', `Google Sheets respondió con HTTP ${response.status}.`);
+      if (!response.ok) {
+        const transient = [408, 429, 500, 502, 503, 504].includes(response.status);
+        const delay = transient ? retryAfterMs(response.headers.get('Retry-After')) : 0;
+        await response.body?.cancel();
+        throw connectionError(`El servidor del CSV publicado respondió con HTTP ${response.status}.`, transient, delay);
+      }
       const buffer = await response.arrayBuffer();
       let text;
       try { text = new TextDecoder('utf-8', { fatal: true }).decode(buffer); }
       catch { throw new DataError('csv', 'CSV inválido: la respuesta no está codificada correctamente en UTF-8.'); }
-      const next = parseSheet(text);
+      return parseSheet(text);
+    } catch (error) {
+      if (error instanceof DataError) throw error;
+      throw connectionError(controller.signal.aborted
+        ? `Se agotó el tiempo de espera de ${TIMEOUT_MS / 1000} segundos.`
+        : 'No se pudo descargar el CSV publicado. Revisa la conexión.');
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  function showTime(id, time) {
+    $(id).dateTime = time.toISOString();
+    $(id).textContent = dateFormat.format(time);
+  }
+
+  function acceptSnapshot(next) {
+    const first = !loaded;
+    const changed = !first && next.signature !== snapshot.signature;
+    const now = new Date();
+    if (first || changed) {
       const removed = reconcileFilters(filters, next);
       snapshot = next;
       loaded = true;
-      lastSuccess = new Date();
-      $('lastSuccess').dateTime = lastSuccess.toISOString();
-      $('lastSuccess').textContent = new Intl.DateTimeFormat('es-PE', { dateStyle: 'short', timeStyle: 'medium' }).format(lastSuccess);
       $('filterNotice').hidden = !removed.length;
       $('filterNotice').textContent = removed.length ? `Se restablecieron los filtros de ${removed.join(', ')} porque sus valores ya no existen en la hoja.` : '';
       render();
       renderWarnings();
-      $('dataStatus').dataset.state = snapshot.rows.length ? 'success' : 'empty';
-      $('syncMessage').textContent = snapshot.rows.length
-        ? `Consulta correcta: ${snapshot.rows.length} secciones recibidas.${snapshot.warnings.length ? ' Revisa los avisos de validación.' : ''}`
-        : 'Sin datos: la hoja publicada contiene las cabeceras, pero no hay registros.';
-    } catch (error) {
-      const kind = error instanceof DataError ? error.kind : 'connection';
-      const detail = error instanceof DataError ? error.message : controller.signal.aborted ? 'Se agotó el tiempo de espera.' : 'No se pudo conectar con Google Sheets. Revisa la conexión y que la hoja siga publicada.';
-      const prefix = kind === 'csv' ? 'Error de CSV.' : kind === 'empty' ? 'Sin datos en la respuesta.' : 'Error de conexión.';
-      $('dataStatus').dataset.state = 'error';
-      $('syncMessage').textContent = `${prefix} ${detail} ${lastSuccess ? 'Se conservan los datos de la última consulta exitosa indicada abajo; su vigencia no está confirmada.' : 'Todavía no hay datos cargados.'} Se reintentará automáticamente; también puedes pulsar «Actualizar datos».`;
+    } else if (JSON.stringify(next.warnings) !== JSON.stringify(snapshot.warnings)) {
+      // Las líneas de los avisos pueden moverse al insertar filas vacías.
+      // Se actualizan únicamente los avisos, manteniendo el dashboard y sus nodos.
+      snapshot.warnings = next.warnings;
+      renderWarnings();
+    }
+    lastSuccess = now;
+    showTime('lastSuccess', lastSuccess);
+    if (changed) {
+      lastChange = now;
+      showTime('lastChange', lastChange);
+    }
+    needsRecovery = false;
+    $('dataStatus').dataset.result = first ? 'initial' : changed ? 'changed' : 'unchanged';
+    const message = first ? 'Datos cargados correctamente' : changed ? 'Datos actualizados correctamente' : 'Sin cambios detectados en los datos publicados';
+    const detail = snapshot.rows.length ? `${snapshot.rows.length} secciones en el CSV publicado.` : 'El CSV publicado contiene cabeceras, pero no hay registros.';
+    status(snapshot.rows.length ? 'success' : 'empty', message, `${detail}${snapshot.warnings.length ? ' Revisa los avisos de validación.' : ''}`);
+  }
+
+  function schedulePoll(delay = REFRESH_MS) {
+    // Un único temporizador. Una carga manual o de recuperación sustituye el
+    // ciclo pendiente; el siguiente se programa al finalizar la secuencia.
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(() => {
+      pollTimer = null;
+      if (document.visibilityState === 'hidden') schedulePoll();
+      else refresh();
+    }, delay);
+  }
+
+  async function refresh() {
+    // El bloqueo abarca peticiones y esperas entre reintentos, por pestaña.
+    if (busy) return;
+    clearTimeout(pollTimer);
+    pollTimer = null;
+    if (Date.now() < retryNotBefore) {
+      showError(connectionError('El servidor solicita una espera antes de otra consulta.', false), `Próxima consulta no antes de ${dateFormat.format(new Date(retryNotBefore))}.`);
+      schedulePoll(retryNotBefore - Date.now());
+      return;
+    }
+    busy = true;
+    $('refresh').disabled = true;
+    $('refresh').setAttribute('aria-busy', 'true');
+    $('loading').hidden = false;
+    status('loading', 'Consultando el CSV publicado…', loaded ? 'Mostrando datos de la última consulta exitosa mientras se realiza la consulta.' : '');
+    try {
+      for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
+        if (attempt) status('loading', 'Consultando el CSV publicado…', `Reintento ${attempt} de ${RETRY_DELAYS_MS.length}.${loaded ? ' Mostrando datos de la última consulta exitosa.' : ''}`);
+        let next;
+        try { next = await fetchSnapshot(); }
+        catch (error) {
+          needsRecovery = true;
+          retryNotBefore = Math.max(retryNotBefore, Date.now() + (error.retryAfterMs || 0));
+          const delay = Math.max(RETRY_DELAYS_MS[attempt] || 0, error.retryAfterMs || 0);
+          if (!error.retryable || attempt === RETRY_DELAYS_MS.length || delay > REFRESH_MS) {
+            showError(error, retryNotBefore > Date.now()
+              ? `El servidor solicita esperar hasta ${dateFormat.format(new Date(retryNotBefore))}.`
+              : 'Se volverá a consultar en el próximo ciclo automático o al pulsar «Actualizar datos».');
+            break;
+          }
+          showError(error, `Reintento ${attempt + 1} de ${RETRY_DELAYS_MS.length} en ${Math.ceil(delay / 1000)} segundos.`, 'retrying');
+          await new Promise(resolve => setTimeout(resolve, delay));
+          continue;
+        }
+        acceptSnapshot(next);
+        break;
+      }
     } finally {
-      clearTimeout(timeout);
       busy = false;
       $('refresh').disabled = false;
       $('refresh').setAttribute('aria-busy', 'false');
       $('loading').hidden = true;
+      schedulePoll(Math.max(REFRESH_MS, retryNotBefore - Date.now()));
     }
+  }
+
+  function resumeIfNeeded() {
+    if (document.visibilityState === 'hidden' || navigator.onLine === false || busy) return;
+    if (needsRecovery || !lastSuccess || Date.now() - lastSuccess.getTime() >= REFRESH_MS) refresh();
   }
 
   function toggleState(key) {
@@ -193,7 +299,13 @@
     root.dataset.theme = dark ? 'light' : 'dark';
   });
   $('refresh').addEventListener('click', refresh);
+  document.addEventListener('visibilitychange', resumeIfNeeded);
+  window.addEventListener('pageshow', resumeIfNeeded);
+  window.addEventListener('online', resumeIfNeeded);
+  window.addEventListener('offline', () => {
+    needsRecovery = true;
+    if (!busy) showError(connectionError('Sin conexión a Internet. Se consultará el CSV al recuperar la conexión.', false));
+  });
   render();
   refresh();
-  setInterval(refresh, REFRESH_MS);
 })();

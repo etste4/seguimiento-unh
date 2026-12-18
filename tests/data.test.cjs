@@ -124,3 +124,30 @@ test('una actualización conserva filtros válidos, búsqueda y ordenamiento', (
   assert.equal(filters.sort, 's');
   assert.equal(filters.dir, -1);
 });
+
+test('compara las seis columnas originales y detecta cambios en cualquiera de ellas', () => {
+  const values = ['1', 'OTI', 'OFICINA', 'S', 'SECCIÓN', 'SI'];
+  const baseline = parseSheet(csv(values.join(','))).signature;
+  const replacements = ['2', 'OTRO', 'OTRA OFICINA', 'S2', 'OTRA SECCIÓN', 'NO'];
+  replacements.forEach((replacement, index) => {
+    const changed = [...values];
+    changed[index] = replacement;
+    assert.notEqual(parseSheet(csv(changed.join(','))).signature, baseline, `Columna ${index + 1}`);
+  });
+  const missing = parseSheet(csv('1,OTI,OFICINA,S,S,SI', '2,,OFICINA,T,T,NO'));
+  const explicit = parseSheet(csv('1,OTI,OFICINA,S,S,SI', '2,OTI,OFICINA,T,T,NO'));
+  assert.equal(missing.rows[1].ds, explicit.rows[1].ds);
+  assert.notEqual(missing.signature, explicit.signature, 'la inferencia no oculta cambios en la fuente');
+});
+
+test('la comparación respeta orden, altas, bajas y duplicados; ignora formato CSV y filas vacías', () => {
+  const a = '1,OTI,OFICINA,S,SECCIÓN,SI', b = '2,OTI,OFICINA,T,OTRA,NO';
+  const baseline = parseSheet(csv(a, b)).signature;
+  assert.notEqual(parseSheet(csv(b, a)).signature, baseline);
+  assert.notEqual(parseSheet(csv(a)).signature, baseline);
+  assert.notEqual(parseSheet(csv(a, b, b)).signature, baseline);
+  const equivalent = '\uFEFF' + [HEADER, '', '"1","OTI","OFICINA","S","SECCIÓN","SI"', ',,,,,', ' 2 , OTI , OFICINA , T , OTRA , NO ', ''].join('\n');
+  assert.equal(parseSheet(equivalent).signature, baseline);
+  assert.equal(parseSheet(HEADER).signature, '[]');
+  assert.notEqual(parseSheet(csv(a.toLowerCase(), b)).signature, baseline);
+});

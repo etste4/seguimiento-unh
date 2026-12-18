@@ -97,6 +97,11 @@
       return { n, ds, d, ss, s, e, st, line };
     });
 
+    // Seis columnas originales, antes de inferir siglas. Se conservan el orden de
+    // las filas, las mayúsculas y los duplicados; se ignoran espacios exteriores,
+    // filas vacías y diferencias de representación del CSV (BOM/comillas/CRLF).
+    const signature = JSON.stringify(rows.map(({ n, ds, d, ss, s, e }) => [n, ds, d, ss, s, e]));
+
     // Solo se completa la sigla vacía si el nombre tiene una única sigla candidata.
     // Si hay dos siglas para un mismo nombre, sus grupos nunca se mezclan.
     const candidates = new Map();
@@ -126,7 +131,7 @@
       groups.get(row.depId).rows.push(row);
     });
     const deps = [...groups.values()].map(({ rows: groupRows, ...dep }) => ({ ...dep, c: counts(groupRows) }));
-    return { rows, deps, warnings, totals: counts(rows) };
+    return { rows, deps, warnings, totals: counts(rows), signature };
   }
 
   // Mantiene la semántica original: KPIs globales; anillo por dependencia/categoría;

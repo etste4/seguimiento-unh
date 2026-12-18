@@ -40,22 +40,30 @@ after(async () => {
   if (server) await new Promise(resolve => server.close(resolve));
 });
 
-async function setup({ body = sample, status = 200, timeout = 20000, hold = false } = {}) {
+async function setup({ body = sample, status = 200, timeout = 20000, hold = false, retryDelays } = {}) {
   const context = await browser.newContext();
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  const network = { body, status, requests: [], hold, waiting: [], abort: false };
+  const network = { body, status, requests: [], hold, waiting: [], abort: false, headers: {}, active: new Set(), maxActive: 0 };
+  page.on('request', request => {
+    if (!request.url().startsWith('https://docs.google.com/')) return;
+    network.active.add(request);
+    network.maxActive = Math.max(network.maxActive, network.active.size);
+  });
+  page.on('requestfinished', request => network.active.delete(request));
+  page.on('requestfailed', request => network.active.delete(request));
   await page.route('https://fonts.googleapis.com/**', route => route.abort());
   await page.route('**/config.js', async route => {
-    const text = fs.readFileSync(path.join(root, 'config.js'), 'utf8').replace('TIMEOUT_MS: 20_000', `TIMEOUT_MS: ${timeout}`);
+    let text = fs.readFileSync(path.join(root, 'config.js'), 'utf8').replace('TIMEOUT_MS: 20_000', `TIMEOUT_MS: ${timeout}`);
+    if (retryDelays !== undefined) text = text.replace(/RETRY_DELAYS_MS: Object.freeze\(\[[^\]]*\]\)/, `RETRY_DELAYS_MS: Object.freeze(${JSON.stringify(retryDelays)})`);
     await route.fulfill({ contentType: 'text/javascript', body: text });
   });
   await page.route('https://docs.google.com/**', async route => {
     network.requests.push({ url: route.request().url(), headers: route.request().headers() });
     if (network.hold) await new Promise(resolve => network.waiting.push(resolve));
     if (network.abort) await route.abort('internetdisconnected');
-    else await route.fulfill({ status: network.status, contentType: 'text/csv; charset=utf-8', body: network.body });
+    else await route.fulfill({ status: network.status, contentType: 'text/csv; charset=utf-8', body: network.body, headers: { 'Access-Control-Expose-Headers': 'Retry-After', ...network.headers } });
   });
   // Captura la configuración de fetch sin sustituir su ejecución real en el navegador.
   await page.addInitScript(() => {
@@ -118,7 +126,7 @@ test('navegador: indicadores, filtros combinados, ranking, anillo, búsqueda, or
 });
 
 test('navegador: consulta inicial/manual/60s, caché, concurrencia, filtros y eventos sin duplicación', async () => {
-  const { context, page, network, errors } = await setup({ hold: true });
+  const { context, page, network, errors } = await setup({ hold: true, timeout: 120000 });
   try {
     await page.waitForFunction(() => document.getElementById('refresh').disabled);
     assert.equal(await page.locator('#loading').isVisible(), true);
@@ -162,7 +170,7 @@ test('navegador: consulta inicial/manual/60s, caché, concurrencia, filtros y ev
 });
 
 test('navegador: fallos de red/HTTP/CSV/UTF-8/ausencia conservan datos y fecha; hoja vacía los limpia', async () => {
-  const { context, page, network, errors } = await setup();
+  const { context, page, network, errors } = await setup({ retryDelays: [] });
   try {
     await settled(page);
     const date = await page.locator('#lastSuccess').getAttribute('datetime');
@@ -174,15 +182,15 @@ test('navegador: fallos de red/HTTP/CSV/UTF-8/ausencia conservan datos y fecha; 
       ['', 200, /Sin datos en la respuesta/]
     ]) {
       await update(page, network, body, status);
-      assert.match(await page.locator('#syncMessage').textContent(), pattern);
-      assert.match(await page.locator('#syncMessage').textContent(), /vigencia no está confirmada/);
+      assert.match(await page.locator('#syncDetail').textContent(), pattern);
+      assert.equal(await page.locator('#syncMessage').textContent(), 'No se pudo actualizar. Mostrando datos de la última consulta exitosa');
       assert.equal(await page.locator('#dataStatus').getAttribute('data-state'), 'error');
       assert.equal(await page.locator('#hN').textContent(), '4');
       assert.equal(await page.locator('#lastSuccess').getAttribute('datetime'), date);
     }
     network.abort = true;
     await update(page, network);
-    assert.match(await page.locator('#syncMessage').textContent(), /Error de conexión/);
+    assert.match(await page.locator('#syncDetail').textContent(), /Error de conexión/);
     assert.equal(await page.locator('#hN').textContent(), '4');
     network.abort = false;
     await page.clock.fastForward(1000);
@@ -190,7 +198,7 @@ test('navegador: fallos de red/HTTP/CSV/UTF-8/ausencia conservan datos y fecha; 
     assert.equal(await page.locator('#hN').textContent(), '0');
     assert.equal(await page.locator('#hP').textContent(), '0');
     assert.equal(await page.locator('#dataStatus').getAttribute('data-state'), 'empty');
-    assert.match(await page.locator('#syncMessage').textContent(), /no hay registros/);
+    assert.match(await page.locator('#syncDetail').textContent(), /no hay registros/);
     assert.notEqual(await page.locator('#lastSuccess').getAttribute('datetime'), date);
     assert.equal(await page.locator('#donut [data-k]').count(), 0);
     assert.doesNotMatch(await page.locator('#hM').innerHTML(), /NaN|Infinity/);
@@ -201,12 +209,12 @@ test('navegador: fallos de red/HTTP/CSV/UTF-8/ausencia conservan datos y fecha; 
 });
 
 test('navegador: timeout y primer acceso sin conexión no presentan ceros como datos reales', async () => {
-  const { context, page, network, errors } = await setup({ hold: true, timeout: 2000 });
+  const { context, page, network, errors } = await setup({ hold: true, timeout: 2000, retryDelays: [] });
   try {
     await page.waitForFunction(() => document.getElementById('refresh').disabled);
     await page.clock.fastForward(2001);
     await settled(page);
-    assert.match(await page.locator('#syncMessage').textContent(), /tiempo de espera/);
+    assert.match(await page.locator('#syncDetail').textContent(), /tiempo de espera/);
     assert.match(await page.locator('#syncMessage').textContent(), /Todavía no hay datos cargados/);
     assert.equal(await page.locator('#hN').textContent(), '—');
     assert.equal(await page.locator('#lastSuccess').getAttribute('datetime'), null);
@@ -266,6 +274,344 @@ test('navegador: entrada index y vista móvil sin desbordamiento de la página',
   } finally { await context.close(); }
 });
 
+test('navegador: tres mensajes de éxito, dos fechas y ningún repintado si las seis columnas no cambian', async () => {
+  const { context, page, network, errors } = await setup();
+  try {
+    await settled(page);
+    assert.equal(await page.locator('#syncMessage').textContent(), 'Datos cargados correctamente');
+    const initial = await page.locator('#lastSuccess').getAttribute('datetime');
+    assert.equal(await page.locator('#lastChange').getAttribute('datetime'), null, 'primera carga es referencia, no edición detectada');
+    await page.locator('#cats [data-c="Administración"]').click();
+    await page.locator('#rank .row').click();
+    const selected = await page.locator('#sel').inputValue();
+    await page.locator('#kpis [data-k="SI"]').click();
+    await page.locator('#q').fill('gestion');
+    await page.locator('th[data-k="n"]').click();
+    await page.evaluate(() => {
+      window.__nodes = ['#kpis button', '#donut circle', '#legend button', '#cats button', '#rank button', '#sel option', '#tb tr'].map(selector => [selector, document.querySelector(selector)]);
+    });
+    await page.clock.fastForward(1000);
+    await update(page, network, '\uFEFF' + sample.replaceAll('\n', '\r\n') + '\r\n,,,,,\r\n');
+    assert.equal(await page.locator('#syncMessage').textContent(), 'Sin cambios detectados en los datos publicados');
+    assert.notEqual(await page.locator('#lastSuccess').getAttribute('datetime'), initial);
+    assert.equal(await page.locator('#lastChange').getAttribute('datetime'), null);
+    assert.ok(await page.evaluate(() => window.__nodes.every(([selector, node]) => document.querySelector(selector) === node)));
+
+    await page.clock.fastForward(1000);
+    await update(page, network, sampleNext);
+    assert.equal(await page.locator('#syncMessage').textContent(), 'Datos actualizados correctamente');
+    const changed = await page.locator('#lastChange').getAttribute('datetime');
+    assert.equal(changed, await page.locator('#lastSuccess').getAttribute('datetime'));
+    assert.equal(await page.locator('#sel').inputValue(), selected);
+    assert.equal(await page.locator('#q').inputValue(), 'gestion');
+    assert.deepEqual(await page.locator('#tb tr td:first-child').allTextContents(), ['11', '1']);
+    await page.evaluate(() => { window.__lastRow = document.querySelector('#tb tr'); });
+    await page.clock.fastForward(1000);
+    await update(page, network);
+    assert.equal(await page.locator('#lastChange').getAttribute('datetime'), changed);
+    assert.notEqual(await page.locator('#lastSuccess').getAttribute('datetime'), changed);
+    assert.ok(await page.evaluate(() => document.querySelector('#tb tr') === window.__lastRow));
+
+    const latestSuccess = await page.locator('#lastSuccess').getAttribute('datetime');
+    await update(page, network, 'CSV INVÁLIDO');
+    assert.equal(await page.locator('#lastSuccess').getAttribute('datetime'), latestSuccess);
+    assert.equal(await page.locator('#lastChange').getAttribute('datetime'), changed);
+    await update(page, network, sampleNext);
+    assert.equal(await page.locator('#syncMessage').textContent(), 'Sin cambios detectados en los datos publicados');
+    assert.ok(await page.evaluate(() => document.querySelector('#tb tr') === window.__lastRow));
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('navegador: reordenar registros cuenta como cambio aunque los indicadores sean iguales', async () => {
+  const { context, page, network, errors } = await setup();
+  try {
+    await settled(page);
+    const [head, ...rows] = sample.split('\n');
+    await update(page, network, [head, ...rows.reverse()].join('\n'));
+    assert.equal(await page.locator('#syncMessage').textContent(), 'Datos actualizados correctamente');
+    assert.equal(await page.locator('#hN').textContent(), '4');
+    assert.equal(await page.locator('#hP').textContent(), '50');
+    assert.ok(await page.locator('#lastChange').getAttribute('datetime'));
+    await update(page, network, HEADER);
+    const emptied = await page.locator('#lastChange').getAttribute('datetime');
+    assert.equal(await page.locator('#hN').textContent(), '0');
+    await update(page, network, HEADER + '\n,,,,,');
+    assert.equal(await page.locator('#syncMessage').textContent(), 'Sin cambios detectados en los datos publicados');
+    assert.equal(await page.locator('#lastChange').getAttribute('datetime'), emptied);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+const retrying = (page, number) => page.waitForFunction(n => document.getElementById('dataStatus').dataset.state === 'retrying' && document.getElementById('syncDetail').textContent.includes(`Reintento ${n} de`), number);
+
+test('navegador: un fallo de red temporal reintenta y conserva los nodos al recibir los mismos datos', async () => {
+  const { context, page, network, errors } = await setup();
+  try {
+    await settled(page);
+    const date = await page.locator('#lastSuccess').getAttribute('datetime');
+    await page.evaluate(() => { window.__rowBeforeNetworkError = document.querySelector('#tb tr'); });
+    network.abort = true;
+    await page.locator('#refresh').click();
+    await retrying(page, 1);
+    assert.equal(await page.locator('#lastSuccess').getAttribute('datetime'), date);
+    network.abort = false;
+    await page.clock.fastForward(5000);
+    await settled(page);
+    assert.equal(network.requests.length, 3);
+    assert.equal(await page.locator('#syncMessage').textContent(), 'Sin cambios detectados en los datos publicados');
+    assert.ok(await page.evaluate(() => document.querySelector('#tb tr') === window.__rowBeforeNetworkError));
+    assert.notEqual(await page.locator('#lastSuccess').getAttribute('datetime'), date);
+    assert.equal(await page.locator('#lastChange').getAttribute('datetime'), null);
+    assert.equal(network.maxActive, 1);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('navegador: filas vacías actualizan solo las líneas de los avisos sin cambiar datos ni filtros', async () => {
+  const row = '1,A,OFICINA,S,SECCION,PENDIENTE';
+  const { context, page, network, errors } = await setup({ body: HEADER + '\n' + row });
+  try {
+    await settled(page);
+    await page.locator('#kpis [data-k="UNKNOWN"]').click();
+    await page.evaluate(() => { window.__rowBeforeBlank = document.querySelector('#tb tr'); });
+    await update(page, network, HEADER + '\n,,,,,\n' + row);
+    assert.equal(await page.locator('#syncMessage').textContent(), 'Sin cambios detectados en los datos publicados');
+    assert.match(await page.locator('#validationList').textContent(), /Línea 3/);
+    assert.ok(await page.evaluate(() => document.querySelector('#tb tr') === window.__rowBeforeBlank));
+    assert.equal(await page.locator('#kpis [data-k="UNKNOWN"]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('#lastChange').getAttribute('datetime'), null);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('navegador: reintentos a 5 y 10 segundos conservan filtros y fechas, sin consultas simultáneas', async () => {
+  const { context, page, network, errors } = await setup();
+  try {
+    await settled(page);
+    await page.locator('#cats [data-c="Administración"]').click();
+    await page.locator('#rank .row').click();
+    const selected = await page.locator('#sel').inputValue();
+    await page.locator('#kpis [data-k="SI"]').click();
+    await page.locator('#q').fill('gestion');
+    const date = await page.locator('#lastSuccess').getAttribute('datetime');
+    network.status = 503;
+    await page.locator('#refresh').click();
+    await retrying(page, 1);
+    assert.equal(await page.locator('#syncMessage').textContent(), 'No se pudo actualizar. Mostrando datos de la última consulta exitosa');
+    assert.equal(await page.locator('#lastSuccess').getAttribute('datetime'), date);
+    assert.equal(await page.locator('#refresh').isDisabled(), true);
+    await page.evaluate(() => {
+      document.getElementById('refresh').dispatchEvent(new Event('click'));
+      window.dispatchEvent(new Event('online'));
+      window.dispatchEvent(new Event('pageshow'));
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.clock.fastForward(4000);
+    assert.equal(network.requests.length, 2);
+    await page.clock.fastForward(1000);
+    await retrying(page, 2);
+    assert.equal(network.requests.length, 3);
+    assert.equal(await page.locator('#lastSuccess').getAttribute('datetime'), date);
+    network.status = 200; network.body = sampleNext;
+    await page.clock.fastForward(9000);
+    assert.equal(network.requests.length, 3);
+    await page.clock.fastForward(1000);
+    await settled(page);
+    assert.equal(network.requests.length, 4);
+    assert.equal(network.maxActive, 1);
+    assert.equal(await page.locator('#hN').textContent(), '5');
+    assert.equal(await page.locator('#syncMessage').textContent(), 'Datos actualizados correctamente');
+    assert.equal(await page.locator('#sel').inputValue(), selected);
+    assert.equal(await page.locator('#q').inputValue(), 'gestion');
+    assert.equal(await page.locator('#kpis [data-k="SI"]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('#cnt').textContent(), '2 de 5 secciones');
+    assert.equal(await page.locator('#lastSuccess').getAttribute('datetime'), await page.locator('#lastChange').getAttribute('datetime'));
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('navegador: agota dos reintentos y espera 60 segundos antes de un nuevo ciclo', async () => {
+  const { context, page, network, errors } = await setup({ status: 503 });
+  try {
+    await retrying(page, 1);
+    await page.clock.fastForward(5000);
+    await retrying(page, 2);
+    await page.clock.fastForward(10000);
+    await settled(page);
+    assert.equal(network.requests.length, 3);
+    assert.equal(await page.locator('#dataStatus').getAttribute('data-state'), 'error');
+    assert.equal(await page.locator('#hN').textContent(), '—');
+    assert.equal(await page.locator('#lastSuccess').getAttribute('datetime'), null);
+    assert.equal(await page.locator('#lastChange').getAttribute('datetime'), null);
+    assert.match(await page.locator('#syncMessage').textContent(), /Todavía no hay datos cargados/);
+    network.status = 200;
+    await page.clock.fastForward(59000);
+    assert.equal(network.requests.length, 3);
+    await page.clock.fastForward(1000);
+    await settled(page);
+    assert.equal(network.requests.length, 4);
+    assert.equal(await page.locator('#syncMessage').textContent(), 'Datos cargados correctamente');
+    assert.equal(await page.locator('#lastChange').getAttribute('datetime'), null);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('navegador: cada intento dispone de 20 segundos y se recupera tras dos timeouts', async () => {
+  const { context, page, network, errors } = await setup({ hold: true });
+  try {
+    await page.waitForFunction(() => window.__fetchOptions.length === 1);
+    await page.clock.fastForward(19000);
+    assert.equal(network.requests.length, 1);
+    assert.equal(await page.locator('#dataStatus').getAttribute('data-state'), 'loading');
+    await page.clock.fastForward(1000);
+    await retrying(page, 1);
+    assert.match(await page.locator('#syncDetail').textContent(), /20 segundos/);
+    await page.clock.fastForward(5000);
+    await page.waitForFunction(() => window.__fetchOptions.length === 2);
+    await page.clock.fastForward(19000);
+    assert.equal(await page.locator('#dataStatus').getAttribute('data-state'), 'loading');
+    await page.clock.fastForward(1000);
+    await retrying(page, 2);
+    network.hold = false;
+    network.waiting.splice(0).forEach(resolve => resolve());
+    await page.clock.fastForward(10000);
+    await settled(page);
+    assert.equal(network.requests.length, 3);
+    assert.equal(await page.locator('#hN').textContent(), '4');
+    assert.equal(await page.locator('#syncMessage').textContent(), 'Datos cargados correctamente');
+    assert.equal(network.maxActive, 1);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('navegador: no reintenta errores permanentes ni respuestas CSV inválidas', async () => {
+  const { context, page, network, errors } = await setup();
+  try {
+    await settled(page);
+    for (const [body, status] of [['Prohibido', 403], ['No encontrado', 404], ['HTML o CSV inválido', 200], ['', 200]]) {
+      const before = network.requests.length;
+      await update(page, network, body, status);
+      await page.clock.fastForward(15000);
+      assert.equal(network.requests.length, before + 1);
+      assert.equal(await page.locator('#dataStatus').getAttribute('data-state'), 'error');
+      assert.equal(await page.locator('#hN').textContent(), '4');
+    }
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('navegador: respeta Retry-After en segundos o fecha antes de reintentar', async () => {
+  for (const format of ['seconds', 'date']) {
+    const { context, page, network, errors } = await setup();
+    try {
+      await settled(page);
+      network.headers = { 'Retry-After': format === 'seconds' ? '12' : await page.evaluate(() => new Date(Date.now() + 12000).toUTCString()) };
+      network.status = 429;
+      await page.locator('#refresh').click();
+      await retrying(page, 1);
+      assert.match(await page.locator('#syncDetail').textContent(), /en 1[12] segundos/, 'Retry-After debe ser accesible por CORS y superar el backoff de 5 s');
+      network.status = 200; network.headers = {};
+      await page.clock.fastForward(10000);
+      assert.equal(network.requests.length, 2);
+      await page.clock.fastForward(2000);
+      await settled(page);
+      assert.equal(network.requests.length, 3);
+      assert.equal(await page.locator('#syncMessage').textContent(), 'Sin cambios detectados en los datos publicados');
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
+});
+
+test('navegador: Retry-After largo aplaza también consultas manuales y de recuperación', async () => {
+  const { context, page, network, errors } = await setup();
+  try {
+    await settled(page);
+    network.status = 503; network.headers = { 'Retry-After': '90' };
+    await update(page, network, 'Servicio ocupado', 503);
+    assert.match(await page.locator('#syncDetail').textContent(), /servidor solicita esperar hasta/);
+    assert.equal(network.requests.length, 2);
+    assert.equal(await page.locator('#dataStatus').getAttribute('data-state'), 'error');
+    network.status = 200; network.body = sample; network.headers = {};
+    await page.clock.fastForward(10000);
+    await page.locator('#refresh').click();
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    assert.equal(network.requests.length, 2);
+    await page.clock.fastForward(79000);
+    assert.equal(network.requests.length, 2);
+    await page.clock.fastForward(1000);
+    await settled(page);
+    assert.equal(network.requests.length, 3);
+    assert.equal(await page.locator('#syncMessage').textContent(), 'Sin cambios detectados en los datos publicados');
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('navegador: volver a una pestaña antigua y reconectar producen una sola consulta y un solo ciclo', async () => {
+  const { context, page, network, errors } = await setup();
+  try {
+    await settled(page);
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('online'));
+      window.dispatchEvent(new Event('pageshow'));
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.__visibility = 'hidden';
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => window.__visibility });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.clock.fastForward(120000);
+    assert.equal(network.requests.length, 1, 'una pestaña oculta espera a volver a ser visible');
+    network.hold = true;
+    await page.evaluate(() => {
+      window.__visibility = 'visible';
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('pageshow'));
+      window.dispatchEvent(new Event('online'));
+    });
+    await page.waitForFunction(() => window.__fetchOptions.length === 2);
+    assert.equal(network.requests.length, 2);
+    network.hold = false; network.waiting.splice(0).forEach(resolve => resolve());
+    await settled(page);
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('online'));
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    assert.equal(network.requests.length, 2, 'los datos recién consultados no se vuelven a solicitar');
+    await page.clock.fastForward(59000);
+    assert.equal(network.requests.length, 2);
+    await page.clock.fastForward(1000);
+    await settled(page);
+    assert.equal(network.requests.length, 3);
+    assert.equal(network.maxActive, 1);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('navegador: recupera la conexión después de un fallo sin esperar 60 segundos ni duplicar eventos', async () => {
+  const { context, page, network, errors } = await setup({ status: 403 });
+  try {
+    await settled(page);
+    assert.equal(network.requests.length, 1);
+    await context.setOffline(true);
+    await page.locator('#refresh').click();
+    await settled(page);
+    assert.equal(network.requests.length, 1, 'sin conexión no se lanzan descargas');
+    network.status = 200;
+    await context.setOffline(false);
+    await settled(page);
+    await page.waitForFunction(() => document.getElementById('hN').textContent === '4');
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('online'));
+      window.dispatchEvent(new Event('pageshow'));
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    assert.equal(network.requests.length, 2);
+    assert.equal(await page.locator('#syncMessage').textContent(), 'Datos cargados correctamente');
+    assert.equal(await page.locator('#lastChange').getAttribute('datetime'), null);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 test('Google Sheets real: CORS, UTF-8, respuesta publicada y coherencia de indicadores', { skip: process.env.UNH_LIVE_TEST !== '1' }, async () => {
   const context = await browser.newContext();
   const page = await context.newPage();
@@ -284,6 +630,21 @@ test('Google Sheets real: CORS, UTF-8, respuesta publicada y coherencia de indic
     assert.equal(await page.locator('#tb tr').count(), total);
     assert.doesNotMatch(await page.locator('#tb').textContent(), /\uFFFD/);
     console.log(`Google Sheets: ${total} registros, ${si} SI, ${wip} EN PROCESO, ${no} NO, ${await page.locator('#hD').textContent()} dependencias.`);
+    assert.equal(await page.locator('#syncMessage').textContent(), 'Datos cargados correctamente');
+    assert.equal(await page.locator('#lastChange').getAttribute('datetime'), null);
+    await page.evaluate(() => { window.__liveRow = document.querySelector('#tb tr'); });
+    await page.locator('#refresh').click();
+    await settled(page);
+    const result = await page.locator('#dataStatus').getAttribute('data-result');
+    assert.ok(['changed', 'unchanged'].includes(result));
+    if (result === 'unchanged') {
+      assert.equal(await page.locator('#syncMessage').textContent(), 'Sin cambios detectados en los datos publicados');
+      assert.ok(await page.evaluate(() => document.querySelector('#tb tr') === window.__liveRow));
+    } else {
+      assert.equal(await page.locator('#syncMessage').textContent(), 'Datos actualizados correctamente');
+      assert.ok(await page.locator('#lastChange').getAttribute('datetime'));
+    }
+    console.log(`Segunda consulta real: ${result}; ${await page.locator('#syncMessage').textContent()}.`);
     fs.mkdirSync(path.join(root, 'test-results'), { recursive: true });
     await page.screenshot({ path: path.join(root, 'test-results', 'dashboard-desktop.png'), fullPage: true });
     await page.locator('#theme').click();

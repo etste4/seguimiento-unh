@@ -9,7 +9,7 @@ Dashboard estático conectado exclusivamente al CSV público de Google Sheets co
 | `Seguimiento_UNH.html` | Panel original actualizado y mensajes de consulta/validación. |
 | `index.html` | Entrada de GitHub Pages; redirige al panel. |
 | `styles.css` | Estilos originales extraídos y estilos del estado de consulta. |
-| `config.js` | URL pública del CSV, intervalo de 60 segundos y timeout de 20 segundos. |
+| `config.js` | URL pública del CSV, intervalo de 60 segundos, timeout de 20 segundos y esperas entre reintentos. |
 | `data.js` | Lector CSV, validación, agrupación, indicadores y filtros. |
 | `dashboard.js` | Consulta con `fetch`, actualización y renderizado del panel. |
 | `tests/data.test.cjs` | Pruebas del procesamiento sin dependencias adicionales. |
@@ -31,15 +31,36 @@ Abre <http://localhost:8000/> o <http://localhost:8000/Seguimiento_UNH.html>. De
 
 La variable pública `UNH_CONFIG.CSV_URL` identifica la fuente de producción. Se esperan seis columnas en este orden: N°, SIGLAS DEPENDENCIA, DEPENDENCIA, SIGLAS SECCIÓN, SECCIÓN y Estado. También se acepta la cabecera real publicada, que usa `SIGLAS DEPENDENCIAS` y no lleva tildes en `SECCION`.
 
-Se consulta al abrir el panel, cada 60 segundos y al pulsar **Actualizar datos**. Cada petición utiliza `cache: 'no-store'` y un parámetro único para evitar respuestas almacenadas por el navegador. Las peticiones tienen un timeout de 20 segundos y no se solapan. Cada respuesta válida sustituye el conjunto de datos completo; no se añaden filas al conjunto anterior. Los listeners y el temporizador se registran una sola vez.
+Se consulta al abrir el panel, automáticamente cada 60 segundos y al pulsar **Actualizar datos**. Cada petición utiliza `cache: 'no-store'` y un parámetro único para evitar respuestas almacenadas por el navegador. Cada intento tiene un timeout de 20 segundos, incluidas las redirecciones y la lectura del cuerpo. Un único temporizador programa la siguiente consulta automática 60 segundos después de terminar el ciclo anterior; las consultas manuales o de recuperación sustituyen el ciclo pendiente para evitar consultas duplicadas.
 
-La fecha y hora corresponden a la **última consulta y validación exitosas**, en la zona horaria del navegador. Google puede almacenar temporalmente el CSV publicado y tardar en reflejar una edición. Evitar el caché del navegador no elimina esa demora: una consulta exitosa no acredita que Google ya haya publicado la última edición de la hoja.
+Se comparan las seis columnas de todos los registros, en su orden original y antes de inferir siglas. Se conservan duplicados, mayúsculas y tildes; se recortan espacios exteriores y se ignoran filas vacías y diferencias de formato CSV, como BOM, comillas equivalentes y saltos CRLF/LF/CR. Altas, bajas, cambios de valores y reordenamientos se detectan como diferencias. Una respuesta inválida nunca sustituye la referencia de comparación.
+
+La primera respuesta válida establece la referencia. Si cambia el contenido, la respuesta sustituye el conjunto completo y se conservan los filtros válidos. Si no cambia, se actualizan la hora de consulta y el mensaje sin reconstruir KPIs, anillo, ranking, filtros ni tabla. Solo pueden actualizarse los avisos de validación si cambiaron los números de línea por insertar filas vacías.
+
+Se muestran dos fechas, en la zona horaria del navegador:
+
+- **Última consulta exitosa:** se actualiza tras cada respuesta descargada y validada, incluso si es idéntica.
+- **Último cambio detectado en los datos publicados:** solo se actualiza si las seis columnas difieren de la referencia anterior. La primera carga no acredita una modificación; se muestra «no detectado en esta sesión» hasta observar una diferencia. Los errores no modifican ninguna de las dos fechas.
+
+Estas fechas se refieren exclusivamente a consultas y detecciones del **CSV publicado**. No indican cuándo se editó Google Sheets. Google puede almacenar temporalmente la publicación y tardar en reflejar una edición; evitar el caché del navegador no elimina esa demora ni acredita que ya se haya publicado la última edición.
+
+### Reintentos y recuperación
+
+Ante errores de red, timeout o HTTP 408, 429, 500, 502, 503 y 504, se realizan como máximo dos reintentos por ciclo, con esperas de 5 y 10 segundos (`RETRY_DELAYS_MS`). El bloqueo de consulta se mantiene durante las descargas y las esperas, por pestaña. Tras agotar los intentos se retoma el ciclo automático normal; no se crea una cadena ilimitada de reintentos inmediatos. HTTP permanentes, CSV inválido y respuestas vacías sin cabeceras no tienen reintentos dentro del ciclo.
+
+Si el servidor proporciona `Retry-After` accesible desde el navegador, se respeta su espera, tanto en segundos como en formato fecha. Si requiere más de 60 segundos, se aplaza el siguiente ciclo y las acciones manuales/de recuperación también respetan esa espera.
+
+Las pestañas ocultas posponen las consultas automáticas. Al volver a ser visible la página, regresar desde el historial o recuperar la conexión, se consulta si la última respuesta válida tiene al menos 60 segundos, no existe todavía o hubo un fallo pendiente de recuperación. Los eventos comparten el mismo bloqueo y temporizador. Si la última consulta es reciente y válida, no se inicia otra descarga. Mientras el navegador indica que está sin conexión, se conservan los datos y no se lanzan descargas.
 
 Los datos anteriores permanecen solo en memoria durante esa sesión. No se guardan registros en `localStorage`, IndexedDB ni archivos. Al cerrar o recargar el panel debe realizarse una nueva consulta.
 
 ### Mensajes y validación
 
-- **Error de conexión:** fallo de red/CORS, timeout o respuesta HTTP fallida. Se conserva el último conjunto cargado y su fecha; el aviso indica que su vigencia no está confirmada.
+- **Primera carga:** «Datos cargados correctamente».
+- **CSV idéntico:** «Sin cambios detectados en los datos publicados».
+- **CSV diferente:** «Datos actualizados correctamente».
+- **Error con una carga anterior:** «No se pudo actualizar. Mostrando datos de la última consulta exitosa». Si nunca hubo una carga válida, se indica «Todavía no hay datos cargados», sin presentar datos inexistentes como anteriores. El detalle distingue el tipo de error, el reintento y su espera, o la próxima oportunidad de consulta.
+- **Error de conexión:** fallo de red/CORS, timeout o respuesta HTTP fallida. Se conserva el último conjunto cargado y ambas fechas.
 - **Error de CSV:** estructura o cabeceras incorrectas, comillas inválidas, filas con un número de campos distinto de seis o codificación UTF-8 inválida. Se rechaza la respuesta completa y se conserva el último conjunto válido.
 - **Respuesta sin datos ni cabeceras:** se informa por separado y se conserva el último conjunto válido, si existe.
 - **Hoja válida sin registros:** cabeceras correctas con filas vacías o sin filas. Se acepta como resultado actual, se actualiza la fecha y se muestran cero registros; se retiran los datos anteriores.
@@ -61,7 +82,7 @@ Al actualizar, se conservan los filtros cuyos valores siguen existiendo. Si desa
 
 Node.js solo se utiliza para estas pruebas de desarrollo; no interviene en el funcionamiento ni en la publicación del dashboard.
 
-Con Node.js 18 o posterior, las 14 pruebas del procesamiento no requieren instalar paquetes:
+Con Node.js 18 o posterior, las pruebas del procesamiento no requieren instalar paquetes:
 
 ```powershell
 node --test tests/data.test.cjs
@@ -76,7 +97,7 @@ node --test tests/browser.test.cjs
 
 Las pruebas detectan Chrome o Edge en sus rutas habituales de Windows. Si no hay un navegador instalado, ejecuta `npx.cmd playwright install chromium`. En macOS/Linux utiliza `npm` y `npx`, sin `.cmd`. También puedes indicar un ejecutable mediante la variable de entorno `UNH_BROWSER_PATH`.
 
-Se ejecutan seis escenarios de navegador con respuestas simuladas y un séptimo opcional con Google Sheets real. Cubren carga inicial, indicadores, filtros combinados, ordenamiento, temas, móvil, refresco manual y cada 60 segundos, ausencia de caché del navegador, peticiones concurrentes, conservación de filtros y datos, recuperación tras errores, timeout, hoja vacía, UTF-8 inválido, estados desconocidos, duplicados y escape de HTML. Las respuestas simuladas son pequeñas y solo se utilizan en pruebas.
+Las pruebas de navegador cubren carga inicial, indicadores, filtros combinados, ordenamiento, temas, móvil, refresco manual y cada 60 segundos, ausencia de caché del navegador, concurrencia, conservación de filtros y datos, timeout, hoja vacía, UTF-8 inválido, estados desconocidos, duplicados y escape de HTML. También verifican los tres mensajes de éxito, la comparación de contenido y orden, ambas fechas, identidad de los nodos cuando no hay cambios, reintentos a 5/10 segundos, límite de intentos, `Retry-After`, errores permanentes sin reintentos, regreso a pestañas inactivas y reconexión sin consultas duplicadas. Las respuestas simuladas son pequeñas y solo se utilizan en pruebas. Existe una prueba opcional con Google Sheets real.
 
 Para incluir la consulta real desde el navegador:
 
