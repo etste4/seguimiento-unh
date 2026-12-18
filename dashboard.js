@@ -11,6 +11,7 @@
   let loaded = false, busy = false, lastSuccess = null, lastChange = null, requestNumber = 0;
   let pollTimer = null, needsRecovery = false, retryNotBefore = 0;
   const dateFormat = new Intl.DateTimeFormat('es-PE', { dateStyle: 'short', timeStyle: 'medium' });
+  const timeFormat = new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
   const esc = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
   const depName = dep => dep.d || '(Dependencia sin nombre)';
   const depLabel = dep => `${dep.ds || 'Sin sigla'} · ${depName(dep)}`;
@@ -89,6 +90,9 @@
 
   function renderWarnings() {
     $('validation').hidden = !snapshot.warnings.length;
+    $('validationBadge').hidden = !snapshot.warnings.length;
+    $('validationBadge').textContent = `${snapshot.warnings.length} aviso(s)`;
+    $('dataStatus').dataset.hasWarnings = String(Boolean(snapshot.warnings.length));
     $('validationSummary').textContent = `${snapshot.warnings.length} aviso(s) de validación sobre los datos mostrados`;
     // Los mensajes pueden incluir valores de la hoja; siempre se insertan como texto.
     $('validationList').replaceChildren(...snapshot.warnings.map(message => {
@@ -100,6 +104,10 @@
 
   function status(state, message, detail = '') {
     $('dataStatus').dataset.state = state;
+    const failed = state === 'error' || state === 'retrying';
+    $('syncBrief').textContent = state === 'loading' ? 'Consultando datos' : failed ? 'Error de actualización' : $('dataStatus').dataset.result === 'unchanged' ? 'Sin cambios detectados' : 'Datos cargados';
+    $('syncWarning').hidden = !(failed || needsRecovery);
+    $('syncWarning').textContent = loaded ? 'Mostrando datos anteriores' : 'Todavía no hay datos cargados';
     $('syncMessage').textContent = message;
     $('syncDetail').textContent = detail;
     $('syncDetail').hidden = !detail;
@@ -157,6 +165,12 @@
   function showTime(id, time) {
     $(id).dateTime = time.toISOString();
     $(id).textContent = dateFormat.format(time);
+    if (id === 'lastSuccess') {
+      $('lastSuccessTime').dateTime = time.toISOString();
+      $('lastSuccessTime').textContent = timeFormat.format(time);
+      $('lastSuccessTime').title = dateFormat.format(time);
+      $('lastSuccessTime').setAttribute('aria-label', `Última consulta exitosa: ${dateFormat.format(time)}`);
+    }
   }
 
   function acceptSnapshot(next) {
@@ -299,6 +313,12 @@
     root.dataset.theme = dark ? 'light' : 'dark';
   });
   $('refresh').addEventListener('click', refresh);
+  $('toggleDetails').addEventListener('click', () => {
+    const expanded = $('syncDetails').hidden;
+    $('syncDetails').hidden = !expanded;
+    $('toggleDetails').setAttribute('aria-expanded', String(expanded));
+    $('detailsLabel').textContent = expanded ? 'Ocultar detalles' : 'Ver detalles';
+  });
   document.addEventListener('visibilitychange', resumeIfNeeded);
   window.addEventListener('pageshow', resumeIfNeeded);
   window.addEventListener('online', resumeIfNeeded);

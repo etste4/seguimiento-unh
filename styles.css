@@ -103,12 +103,26 @@ footer{padding:22px 0 30px;color:var(--muted);font-size:12px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* Estado de consulta y validación, conservando la composición original. */
-.data-status{margin-top:18px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:10px;padding:12px 16px;box-shadow:var(--shadow)}
+.data-status{margin-top:18px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:10px;padding:10px 12px;box-shadow:var(--shadow)}
 .data-status[data-state="error"]{border-left-color:var(--no)}
 .data-status[data-state="empty"]{border-left-color:var(--wip)}
 .data-status[data-state="retrying"]{border-left-color:var(--wip)}
-.sync-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.sync-line p{flex:1 1 240px;margin:0}
+.sync-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.connection-indicator{position:relative;width:10px;height:10px;border-radius:50%;background:var(--ok);flex:none}
+.data-status[data-has-warnings="true"] .connection-indicator,.data-status[data-state="empty"] .connection-indicator,.data-status[data-state="retrying"] .connection-indicator{background:var(--wip)}
+.data-status[data-state="error"] .connection-indicator{background:var(--no)}
+.data-status[data-state="loading"] .connection-indicator{background:transparent}
+.connection-indicator .spinner{position:absolute;width:14px;height:14px;top:-2px;left:-2px;border-width:2px}
+.sync-copy{flex:1 1 180px;min-width:0;font-size:13px}
+.sync-copy p{margin:0}
+.sync-warning{font-size:12px;color:var(--no)}
+.sync-time{flex:none;font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sync-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sync-actions .clear{font-size:12px;padding:7px 10px}
+.details-toggle{border:0;background:none;color:var(--brand);padding:6px 0;font-size:12px}
+.details-toggle:hover{text-decoration:underline}
+.validation-badge{color:var(--wip);margin-left:5px;font-weight:600}
+.sync-expanded{border-top:1px solid var(--line);margin-top:10px;padding-top:2px}
 .sync-meta{color:var(--muted);font-size:12px;margin:8px 0 0}
 .data-status details{margin-top:10px}
 .data-status summary{cursor:pointer;color:var(--wip)}
@@ -122,3 +136,8 @@ button:disabled{cursor:wait;opacity:.7}
 .legend-filter[aria-pressed="true"]{outline:2px solid var(--gold)}
 .pill.UNKNOWN{background:var(--chip);color:var(--muted);white-space:normal;overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){.spinner{animation:none}}
+@media (max-width:600px){
+  .sync-line{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:6px 8px}
+  .sync-time-label{display:none}
+  .sync-actions{grid-column:2/-1;justify-content:space-between;gap:6px}
+}

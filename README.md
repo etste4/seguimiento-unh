@@ -56,6 +56,8 @@ Los datos anteriores permanecen solo en memoria durante esa sesión. No se guard
 
 ### Mensajes y validación
 
+La barra compacta muestra el indicador, «Datos cargados», «Sin cambios detectados», «Consultando datos» o «Error de actualización», la hora de la última consulta y los controles. **Ver detalles**, cerrado inicialmente, conserva los mensajes técnicos siguientes, ambas fechas completas, el número de registros, la frecuencia y las notas. Los avisos de validación se señalan junto al control y se consultan dentro del panel. Ante fallos, **Mostrando datos anteriores** permanece visible en la barra, incluso durante los reintentos; si nunca hubo una carga válida, se indica que todavía no hay datos cargados.
+
 - **Primera carga:** «Datos cargados correctamente».
 - **CSV idéntico:** «Sin cambios detectados en los datos publicados».
 - **CSV diferente:** «Datos actualizados correctamente».

@@ -34,19 +34,29 @@
 
   <section class="data-status" id="dataStatus" data-state="loading" aria-label="Estado de los datos">
     <div class="sync-line">
-      <span class="spinner" id="loading" aria-hidden="true"></span>
-      <p id="syncMessage" role="status" aria-live="polite">Consultando el CSV publicado…</p>
-      <button class="clear" id="refresh" type="button">Actualizar datos</button>
+      <span class="connection-indicator" aria-hidden="true"><span class="spinner" id="loading"></span></span>
+      <div class="sync-copy">
+        <p id="syncBrief" role="status" aria-live="polite">Consultando datos</p>
+        <p class="sync-warning" id="syncWarning" role="status" hidden></p>
+      </div>
+      <span class="sync-time"><span class="sync-time-label">Última consulta: </span><time id="lastSuccessTime" aria-label="Última consulta exitosa: todavía no realizada">—</time></span>
+      <div class="sync-actions">
+        <button class="clear" id="refresh" type="button">Actualizar datos</button>
+        <button class="details-toggle" id="toggleDetails" type="button" aria-expanded="false" aria-controls="syncDetails"><span id="detailsLabel">Ver detalles</span><span class="validation-badge" id="validationBadge" hidden></span></button>
+      </div>
     </div>
-    <p class="sync-meta" id="syncDetail" role="status" hidden></p>
-    <p class="sync-meta">Última consulta exitosa: <time id="lastSuccess">todavía no realizada</time> · Actualización automática cada 60 segundos.</p>
-    <p class="sync-meta">Último cambio detectado en los datos publicados: <time id="lastChange">no detectado en esta sesión</time>.</p>
-    <p class="sync-meta">La primera carga establece la referencia del CSV publicado. Estas fechas no indican cuándo se editó Google Sheets.</p>
-    <p id="filterNotice" role="status" hidden></p>
-    <details id="validation" hidden>
-      <summary id="validationSummary"></summary>
-      <ul id="validationList"></ul>
-    </details>
+    <div class="sync-expanded" id="syncDetails" role="region" aria-label="Detalles de la actualización" hidden>
+      <p class="sync-meta" id="syncMessage">Consultando el CSV publicado…</p>
+      <p class="sync-meta" id="syncDetail" hidden></p>
+      <p class="sync-meta">Última consulta exitosa: <time id="lastSuccess">todavía no realizada</time> · Actualización automática cada 60 segundos.</p>
+      <p class="sync-meta">Último cambio detectado en los datos publicados: <time id="lastChange">no detectado en esta sesión</time>.</p>
+      <p class="sync-meta">La primera carga establece la referencia del CSV publicado. Estas fechas no indican cuándo se editó Google Sheets.</p>
+      <p id="filterNotice" role="status" hidden></p>
+      <details id="validation" hidden>
+        <summary id="validationSummary"></summary>
+        <ul id="validationList"></ul>
+      </details>
+    </div>
   </section>
 
   <div class="grid">

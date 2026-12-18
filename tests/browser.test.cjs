@@ -242,6 +242,7 @@ test('navegador: duplicados, estados inválidos, nombres ambiguos y HTML no ejec
     assert.equal(await page.locator('#hP').textContent(), '25');
     assert.equal(await page.locator('#kpis [data-k="WIP"] .v').textContent(), '1');
     assert.equal(await page.locator('#kpis [data-k="UNKNOWN"] .v').textContent(), '1');
+    await page.locator('#toggleDetails').click();
     assert.equal(await page.locator('#validation').isVisible(), true);
     await page.locator('#validation summary').click();
     assert.match(await page.locator('#validationList').textContent(), /duplicado/);
@@ -608,6 +609,155 @@ test('navegador: recupera la conexión después de un fallo sin esperar 60 segun
     assert.equal(network.requests.length, 2);
     assert.equal(await page.locator('#syncMessage').textContent(), 'Datos cargados correctamente');
     assert.equal(await page.locator('#lastChange').getAttribute('datetime'), null);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('barra compacta: carga, hora, detalles cerrados y controles accesibles sin perder información', async () => {
+  const { context, page, network, errors } = await setup({ hold: true });
+  try {
+    assert.equal(await page.locator('#syncBrief').textContent(), 'Consultando datos');
+    assert.equal(await page.locator('#loading').isVisible(), true);
+    assert.equal(await page.locator('#lastSuccessTime').textContent(), '—');
+    assert.equal(await page.locator('#syncDetails').isVisible(), false);
+    assert.equal(await page.locator('#toggleDetails').getAttribute('aria-expanded'), 'false');
+    assert.equal(await page.locator('#syncWarning').isVisible(), false);
+    network.hold = false; network.waiting.splice(0).forEach(resolve => resolve());
+    await settled(page);
+    assert.equal(await page.locator('#syncBrief').textContent(), 'Datos cargados');
+    assert.match(await page.locator('#lastSuccessTime').textContent(), /^\d{2}:\d{2}:\d{2}$/);
+    assert.equal(await page.locator('#lastSuccessTime').getAttribute('datetime'), await page.locator('#lastSuccess').getAttribute('datetime'));
+    assert.match(await page.locator('#lastSuccessTime').getAttribute('aria-label'), /Última consulta exitosa/);
+    assert.equal(await page.locator('#syncDetail').isVisible(), false);
+    assert.doesNotMatch(await page.locator('#dataStatus').innerText(), /CSV|Google Sheets|60 segundos|secciones/);
+    await page.locator('#toggleDetails').press('Enter');
+    assert.equal(await page.locator('#toggleDetails').getAttribute('aria-expanded'), 'true');
+    assert.equal(await page.locator('#syncDetails').isVisible(), true);
+    const details = await page.locator('#syncDetails').innerText();
+    assert.match(details, /4 secciones/);
+    assert.match(details, /Última consulta exitosa/);
+    assert.match(details, /Último cambio detectado/);
+    assert.match(details, /60 segundos/);
+    assert.match(details, /no indican cuándo se editó Google Sheets/);
+    await page.clock.fastForward(1000);
+    await update(page, network);
+    assert.equal(await page.locator('#syncBrief').textContent(), 'Sin cambios detectados');
+    assert.equal(await page.locator('#syncDetails').isVisible(), true, 'la actualización respeta la expansión elegida');
+    await update(page, network, sampleNext);
+    assert.equal(await page.locator('#syncBrief').textContent(), 'Datos cargados');
+    assert.equal(await page.locator('#syncMessage').textContent(), 'Datos actualizados correctamente');
+    assert.ok(await page.locator('#lastChange').getAttribute('datetime'));
+    await page.locator('#toggleDetails').press('Space');
+    assert.equal(await page.locator('#syncDetails').isVisible(), false);
+    assert.equal(await page.locator('#detailsLabel').textContent(), 'Ver detalles');
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('barra compacta: advertencia de datos anteriores visible con detalles cerrados y durante reintentos', async () => {
+  const { context, page, network, errors } = await setup();
+  try {
+    await settled(page);
+    const date = await page.locator('#lastSuccessTime').getAttribute('datetime');
+    network.status = 503;
+    await page.locator('#refresh').click();
+    await retrying(page, 1);
+    assert.equal(await page.locator('#syncBrief').textContent(), 'Error de actualización');
+    assert.equal(await page.locator('#syncWarning').isVisible(), true);
+    assert.equal(await page.locator('#syncWarning').textContent(), 'Mostrando datos anteriores');
+    assert.equal(await page.locator('#syncDetails').isVisible(), false);
+    assert.equal(await page.locator('#lastSuccessTime').getAttribute('datetime'), date);
+    await page.locator('#toggleDetails').click();
+    assert.match(await page.locator('#syncDetails').innerText(), /HTTP 503/);
+    assert.match(await page.locator('#syncDetails').innerText(), /Reintento 1 de 2/);
+    await page.locator('#toggleDetails').click();
+    network.hold = true; network.status = 200;
+    await page.clock.fastForward(5000);
+    await page.waitForFunction(() => document.getElementById('dataStatus').dataset.state === 'loading');
+    assert.equal(await page.locator('#syncBrief').textContent(), 'Consultando datos');
+    assert.equal(await page.locator('#syncWarning').isVisible(), true, 'la advertencia no desaparece durante el reintento');
+    network.hold = false; network.waiting.splice(0).forEach(resolve => resolve());
+    await settled(page);
+    assert.equal(await page.locator('#syncBrief').textContent(), 'Sin cambios detectados');
+    assert.equal(await page.locator('#syncWarning').isVisible(), false);
+    await update(page, network, '<html>Respuesta incorrecta</html>');
+    assert.equal(await page.locator('#syncBrief').textContent(), 'Error de actualización');
+    assert.equal(await page.locator('#syncWarning').isVisible(), true);
+    assert.equal(await page.locator('#syncDetails').isVisible(), false);
+    await page.locator('#toggleDetails').click();
+    assert.match(await page.locator('#syncDetails').innerText(), /Error de CSV/);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('barra compacta: primer acceso fallido informa que no hay datos sin fingir una carga anterior', async () => {
+  const { context, page, errors } = await setup({ status: 403 });
+  try {
+    await settled(page);
+    assert.equal(await page.locator('#syncBrief').textContent(), 'Error de actualización');
+    assert.equal(await page.locator('#syncWarning').isVisible(), true);
+    assert.equal(await page.locator('#syncWarning').textContent(), 'Todavía no hay datos cargados');
+    assert.equal(await page.locator('#lastSuccessTime').textContent(), '—');
+    assert.equal(await page.locator('#lastSuccessTime').getAttribute('datetime'), null);
+    assert.equal(await page.locator('#syncDetails').isVisible(), false);
+    assert.doesNotMatch(await page.locator('.sync-line').innerText(), /Mostrando datos anteriores/);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('barra compacta: avisos de validación señalados y accesibles en el panel expandible', async () => {
+  const body = HEADER + '\n1,A,OFICINA,S,SECCION,PENDIENTE\n1,A,OFICINA,T,SECCION,SI';
+  const { context, page, network, errors } = await setup({ body });
+  try {
+    await settled(page);
+    assert.equal(await page.locator('#validationBadge').isVisible(), true);
+    assert.match(await page.locator('#toggleDetails').innerText(), /2 aviso/);
+    assert.equal(await page.locator('#dataStatus').getAttribute('data-has-warnings'), 'true');
+    assert.equal(await page.locator('#validationList').isVisible(), false);
+    await page.locator('#toggleDetails').press('Enter');
+    await page.locator('#validation summary').press('Enter');
+    assert.equal(await page.locator('#validationList').isVisible(), true);
+    assert.match(await page.locator('#validationList').innerText(), /estado no reconocido/);
+    assert.match(await page.locator('#validationList').innerText(), /duplicado/);
+    await update(page, network, sample);
+    assert.equal(await page.locator('#validationBadge').isVisible(), false);
+    assert.equal(await page.locator('#validation').isVisible(), false);
+    assert.equal(await page.locator('#syncDetails').isVisible(), true);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('barra compacta: escritorio y móvil sin desbordamientos, con detalles y ambos temas', async () => {
+  const { context, page, network, errors } = await setup({ retryDelays: [] });
+  try {
+    await settled(page);
+    await update(page, network);
+    for (const theme of ['light', 'dark']) {
+      await page.locator('html').evaluate((root, value) => { root.dataset.theme = value; }, theme);
+      for (const width of [320, 375, 390, 768, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        const compactHeight = (await page.locator('#dataStatus').boundingBox()).height;
+        assert.ok(compactHeight <= (width <= 600 ? 100 : 80), `barra demasiado alta: ${width}px, ${compactHeight}px`);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+        for (const selector of ['#syncBrief', '#lastSuccessTime', '#refresh', '#toggleDetails']) {
+          const rect = await page.locator(selector).boundingBox();
+          assert.ok(rect && rect.x >= 0 && rect.x + rect.width <= width, selector + ' fuera de la pantalla');
+        }
+        if (theme === 'light' && [390, 1280].includes(width)) {
+          fs.mkdirSync(path.join(root, 'test-results'), { recursive: true });
+          await page.locator('#dataStatus').screenshot({ path: path.join(root, 'test-results', `status-compact-${width}.png`) });
+        }
+        await page.locator('#toggleDetails').click();
+        assert.equal(await page.locator('#syncDetails').isVisible(), true);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+        await page.locator('#toggleDetails').click();
+      }
+    }
+    await page.setViewportSize({ width: 320, height: 900 });
+    await update(page, network, 'Servicio no disponible', 503);
+    assert.equal(await page.locator('#syncWarning').isVisible(), true);
+    assert.ok((await page.locator('#dataStatus').boundingBox()).height <= 120);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
