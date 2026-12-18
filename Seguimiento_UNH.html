@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Seguimiento UNH</title>
+  <meta name="description" content="Panel de seguimiento de dependencias y secciones de la Universidad Nacional de Huancavelica, conectado a Google Sheets.">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js" defer></script>
+  <script src="data.js" defer></script>
+  <script src="dashboard.js" defer></script>
+</head>
+<body>
+<header class="hero">
+  <button class="theme" id="theme" type="button">Cambiar tema</button>
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">Universidad Nacional de Huancavelica</div>
+      <h1>Seguimiento a las oficinas</h1>
+      <p>Estado de <span id="hN">—</span> secciones en <span id="hD">—</span> dependencias. Toca una tarjeta, una dependencia del ranking o un filtro para explorar.</p>
+    </div>
+    <div class="hero-prog">
+      <div class="lbl">Secciones con estado SI</div>
+      <div class="big"><span id="hP">—</span><small>%</small></div>
+      <div class="meter" id="hM" role="img" aria-label="Distribución global de estados"></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="kpis" id="kpis" aria-label="Resumen por estado"></section>
+
+  <section class="data-status" id="dataStatus" data-state="loading" aria-label="Estado de los datos">
+    <div class="sync-line">
+      <span class="spinner" id="loading" aria-hidden="true"></span>
+      <p id="syncMessage" role="status" aria-live="polite">Consultando Google Sheets…</p>
+      <button class="clear" id="refresh" type="button">Actualizar datos</button>
+    </div>
+    <p class="sync-meta">Última consulta exitosa: <time id="lastSuccess">todavía no realizada</time> · Actualización automática cada 60 segundos.</p>
+    <p id="filterNotice" role="status" hidden></p>
+    <details id="validation" hidden>
+      <summary id="validationSummary"></summary>
+      <ul id="validationList"></ul>
+    </details>
+  </section>
+
+  <div class="grid">
+    <aside class="card">
+      <h2>Distribución</h2>
+      <p class="sub" id="dSub">Todas las dependencias</p>
+      <div class="donut"><svg viewBox="0 0 120 120" id="donut" role="img" aria-label="Gráfico de anillo por estado"></svg><div class="center"><b id="dC">—</b><span>secciones</span></div></div>
+      <div class="legend" id="legend"></div>
+    </aside>
+
+    <section class="card">
+      <h2>Avance por dependencia</h2>
+      <p class="sub">Primero las dependencias con menor porcentaje de secciones en SI. Clic para filtrar la tabla.</p>
+      <div class="cats" id="cats"></div>
+      <div class="rank" id="rank"></div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:18px">
+    <h2>Detalle de secciones</h2>
+    <p class="sub">Busca por sigla o nombre. Clic en un encabezado para ordenar.</p>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Buscar sección o dependencia…" aria-label="Buscar">
+      <select id="sel" aria-label="Dependencia"></select>
+      <button class="clear" id="clr" type="button">Limpiar filtros</button>
+    </div>
+    <div class="tw"><table><thead><tr>
+      <th data-k="n">N°</th><th data-k="ss">Sigla</th><th data-k="s">Sección</th><th data-k="d">Dependencia</th><th data-k="e">Estado</th>
+    </tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="count" id="cnt"></div>
+  </section>
+  <footer>Fuente: Google Sheets publicado. Las consultas se realizan cada 60 segundos; Google puede tardar en publicar los cambios. La hora de consulta no indica cuándo se editó la hoja.</footer>
+</main>
+
+<noscript><p class="wrap">Activa JavaScript para consultar Google Sheets y utilizar el panel.</p></noscript>
+</body>
+</html>

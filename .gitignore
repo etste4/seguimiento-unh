@@ -1,0 +1,26 @@
+node_modules/
+test-results/
+__pycache__/
+playwright-report/
+coverage/
+.venv/
+venv/
+
+# Configuración local, credenciales y claves privadas
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+*service-account*.json
+
+# Archivos generados por herramientas y por el sistema operativo
+.vscode/
+.idea/
+*.log
+.DS_Store
+Thumbs.db
+Desktop.ini
