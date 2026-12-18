@@ -462,3 +462,21 @@ renderDepSel(); renderTable(); renderPend();
 const initialTab = location.hash.slice(1);
 setTab(["ind", "pend", "sec"].includes(initialTab) ? initialTab : "ind");
 csvSync.start();
+
+/* Cierre intuitivo del contacto: X, clic fuera y Escape. */
+const contactWidget = $("#contactWidget");
+const contactClose = $("#contactClose");
+contactClose.addEventListener("click", () => {
+  contactWidget.open = false;
+  contactWidget.querySelector("summary").focus();
+});
+document.addEventListener("pointerdown", event => {
+  if (contactWidget.open && !contactWidget.contains(event.target)) contactWidget.open = false;
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && contactWidget.open) {
+    contactWidget.open = false;
+    contactWidget.querySelector("summary").focus();
+  }
+});
+
