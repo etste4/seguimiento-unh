@@ -29,9 +29,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hero{background:linear-gradient(135deg,#072A6B 0%,#0B3A8F 60%,#1450B8 100%);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px);padding-bottom:64px;position:relative;overflow:hidden}
 .hero::after{content:"";position:absolute;right:-80px;top:-80px;width:340px;height:340px;border-radius:50%;border:44px solid rgba(245,184,0,.18)}
 .hero .wrap{position:relative;z-index:1;display:flex;gap:24px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.hero-intro{flex:1 1 480px;min-width:0;max-width:100%}
 .eyebrow{font-family:var(--display);font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-size:15px}
-h1{font-family:var(--display);font-weight:700;font-size:clamp(36px,6vw,60px);line-height:.98;margin:6px 0 8px;text-wrap:balance;text-transform:uppercase}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(36px,6vw,60px);line-height:.98;margin:6px 0 8px;text-wrap:balance;text-transform:uppercase;overflow-wrap:anywhere}
 .hero p{margin:0;color:#C9D6F5;max-width:52ch}
+.hero .subtitle{margin-bottom:10px}
 .hero-prog{min-width:min(100%,300px)}
 .hero-prog .big{font-family:var(--display);font-weight:700;font-size:64px;line-height:1;color:var(--gold)}
 .hero-prog .big small{font-size:28px;color:#fff}
